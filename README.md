@@ -43,7 +43,7 @@ Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on rec
 1. **Review** their record, grouped like an intake form.
 2. **Tick** what to share. Current items are ticked by default.
 3. **Confirm** each active medication: still taking, stopped, or not sure.
-4. **Add notes:** the reason for the visit, questions, and anything new or missing from the record.
+4. **Add notes:** the reason for the visit, questions, and anything new or missing from the record, choosing which of them to share.
 5. **Share** through a QR code or a printed page, after previewing exactly what the clinic will see.
 6. **Look back** at results over time in the Trends tab: a few suggested charts, plus any other lab or vital sign they choose.
 
@@ -72,8 +72,7 @@ Every request uses the patient id returned at sign-in (`client.patient.id`) and 
 | Condition | `Condition?patient=<id>` | Conditions. Active ones are current; resolved ones are past |
 | Immunization | `Immunization?patient=<id>` | Vaccines, doses grouped |
 | Observation | `Observation?patient=<id>&code=<LOINC codes>` | Recent results (newest value) |
-| Observation | `Observation?patient=<id>&category=vital-signs,laboratory&_count=200` | Trends charts and the "Add a chart" list |
-| Observation | `Observation?patient=<id>&_sort=-date&_count=20` | More results (optional to share) |
+| Observation | `Observation?patient=<id>&category=vital-signs,laboratory&_count=200` | Trends charts, the "Add a chart" list, and "More results" (the latest reading of every other test, optional to share) |
 | Encounter | `Encounter?patient=<id>&_sort=-date&_count=1` | Your last visit |
 
 **Recent results codes:**
@@ -132,6 +131,7 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
   Missing values show "Not recorded".
 - **The at-a-glance tiles never show "0".** They say "None listed" or "Unavailable" instead.
 - **Patient notes and medication answers are labelled patient-reported,** kept separate from the record.
+- **Notes are shared only if the patient chooses.** Each note box has its own "Share with my clinic" tick (ticked by default), so a patient can share their questions but keep another note private. The page says plainly that notes are not added to the medical record: the app has read-only scopes and cannot change it.
 - **Trends charts:**
   - Every numeric lab and vital sign is grouped by LOINC code into a test the patient can chart. Blood pressure (systolic and diastolic) and cholesterol (LDL and HDL) are each one chart.
   - Suggested charts: blood pressure, weight, LDL/HDL cholesterol and A1c. A suggestion is shown only if it has at least two readings that differ, so a flat line like an adult's height isn't shown by default.
@@ -157,11 +157,12 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
 - **Limitations:**
   - **Sandbox:** tested only against the sandbox, which doesn't enforce scopes or redirect URIs like a real EHR.
   - **Session length:** tokens last one hour.
-  - **Saved notes:** stored unencrypted in this browser's `localStorage`, readable by any site under `lindseymcguire.github.io`. Not written back to the record.
+  - **Saved notes:** stored unencrypted in this browser's `localStorage`, readable by any site under `lindseymcguire.github.io`. Never written to the medical record: the app only has read scopes, and the page tells the patient so.
   - **Health links:** they use a public demo server with no passcode or expiry, and they can't be revoked.
-  - **Search limits:** up to 500 items per resource type are loaded.
+  - **Search limits:** up to 500 items per resource type are loaded (labs and vital signs: every page).
+  - **More results:** sharing one of these sends that test's latest reading, not its full history.
 
-## Skipping the clipboard (SMART Health Link)
+## Killing the clipboard (SMART Health Link)
 
 This is the app's Kill the Clipboard feature ([CMS initiative](https://www.cms.gov/health-tech-ecosystem/early-adopters/kill-the-clipboard)).
 

@@ -203,6 +203,10 @@
       border: 1px solid #8a9a8f; border-radius: 8px; background: #fff;
     }
     .field textarea { min-height: 4.5rem; resize: vertical; }
+    .field label.share-note { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 500; font-size: 0.9rem; margin-top: 0.35rem; min-height: 1.5rem; }
+    .share-note input { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+    .notes-disclosure { background: var(--sage-soft); border-left: 4px solid var(--accent); border-radius: 6px; padding: 0.6rem 0.75rem; }
+    h4.list-heading { margin: 0.75rem 0 0.1rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
     .save-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 1rem; font-size: 0.9rem; }
 
     .error {
@@ -323,7 +327,7 @@
         </span>
         <div>
           <span class="brand-name">Visit prep</span>
-          <h1 id="page-title">Skip the clipboard</h1>
+          <h1 id="page-title">Kill the clipboard</h1>
         </div>
       </div>
       <nav aria-label="Account" id="account-nav" hidden>
@@ -338,7 +342,7 @@
       <section id="signed-out" class="welcome" aria-labelledby="signed-out-heading">
         <div class="card">
           <p class="eyebrow">SMART on FHIR patient app</p>
-          <h2 id="signed-out-heading">Skip the clipboard at your next visit</h2>
+          <h2 id="signed-out-heading">Kill the clipboard at your next visit</h2>
           <p>Sign in as a patient in the SMART sandbox. Review what your health record already says, choose what to share, add your notes, and give your clinic one QR code instead of filling in an intake form. A Trends tab charts your blood pressure, cholesterol and height over time.</p>
           <ul class="links">
             <li><a href="./launch.html">Sign in</a></li>
@@ -468,22 +472,26 @@
                   <span class="step-number" aria-hidden="true">2</span>
                   <h2 id="notes-heading">Add your notes</h2>
                 </div>
-                <p class="small">Your clinic will see these marked as <strong>patient-reported</strong>, separate from your medical record.</p>
+                <p class="small">Tick <strong>Share with my clinic</strong> under any note you want your clinic to see. Shared notes are marked <strong>patient-reported</strong>.</p>
+                <p class="notes-disclosure small"><strong>Your notes are not added to your medical record.</strong> They are saved only on this device and are sent to your clinic only if you share them. This app can read your record but cannot change it.</p>
                 <form id="notes-form" autocomplete="off">
                   <div class="field">
                     <label for="note-reason">Reason for this visit</label>
                     <span class="hint" id="note-reason-hint">For example: follow-up for diabetes, new cough, yearly check-up.</span>
                     <input type="text" id="note-reason" name="reason" aria-describedby="note-reason-hint">
+                    <label class="share-note"><input type="checkbox" data-share-note="reason" checked> Share with my clinic<span class="visually-hidden">: your reason for this visit</span></label>
                   </div>
                   <div class="field">
                     <label for="note-questions">Questions for your doctor</label>
                     <span class="hint" id="note-questions-hint">One question per line.</span>
                     <textarea id="note-questions" name="questions" aria-describedby="note-questions-hint"></textarea>
+                    <label class="share-note"><input type="checkbox" data-share-note="questions" checked> Share with my clinic<span class="visually-hidden">: your questions</span></label>
                   </div>
                   <div class="field">
                     <label for="note-changes">Anything new or missing from your record</label>
                     <span class="hint" id="note-changes-hint">A new medicine, allergy, symptom, or diagnosis from another clinic.</span>
                     <textarea id="note-changes" name="changes" aria-describedby="note-changes-hint"></textarea>
+                    <label class="share-note"><input type="checkbox" data-share-note="changes" checked> Share with my clinic<span class="visually-hidden">: what is new or missing</span></label>
                   </div>
                 </form>
                 <div class="save-row">
@@ -662,7 +670,6 @@
             loadSection("immunizations", "Immunization", immunizationItems),
             loadResults(),
             loadTrends(),
-            loadOtherResults(),
             loadLastVisit()
           ]);
         });
@@ -1188,53 +1195,63 @@
       show("results-table", true);
     }
 
-    // Requests: GET Observation?patient=<id>&_sort=-date&_count=20 (first page).
-    // Reads: Observation.code, value[x] or component, effective date.
-    // The student should see a collapsed "More results" list. These are not
-    // ticked by default; the patient can choose any to share.
-    function loadOtherResults() {
-      var url = "Observation?patient=" + encodeURIComponent(client.patient.id) + "&_sort=-date&_count=20";
-      return client.request(url)
-        .then(function (bundle) {
-          var items = ((bundle && bundle.entry) || [])
-            .map(function (e) { return e.resource; })
-            .filter(function (r) { return r && r.resourceType === "Observation"; })
-            .map(function (r) {
-              return {
-                key: "Observation/" + r.id,
-                label: resultLine(r),
-                detail: resultDate(r),
-                badges: [],
-                defaultOn: false,
-                current: true,
-                resources: [r]
-              };
-            });
-          data.otherResults = { state: "ok", items: items };
+    // "More results": one row per lab or vital sign test in the record,
+    // showing its latest reading. Built from the same Observations as the
+    // Trends tab (see loadTrends), so it covers the whole record, not just
+    // the newest few. Tests already in the table above (height, blood
+    // pressure, HDL, LDL) are left out. Not ticked by default; ticking a row
+    // shares that test's latest reading.
+    var KEY_RESULT_CHARTS = { "group:bp": true, "group:cholesterol": true };
+    KEY_RESULT_CHARTS["loinc:" + CODES.height] = true;
+
+    function otherResultItems(catalog) {
+      return Object.keys(catalog)
+        .filter(function (key) { return !KEY_RESULT_CHARTS[key]; })
+        .map(function (key) {
+          var chart = catalog[key];
+          var points = chart.series[0].points;
+          var newest = points[points.length - 1];
+          return {
+            key: "latest:" + key,
+            label: chart.title + ": " + trimNumber(newest.v) + (chart.unit ? " " + chart.unit : ""),
+            detail: formatDate(newest.raw),
+            category: chart.category,
+            badges: [],
+            defaultOn: false,
+            current: true,
+            resources: [newest.res]
+          };
         })
-        .catch(function (error) {
-          data.otherResults = { state: "error", items: [], error: error };
-        })
-        .then(function () {
-          var box = document.getElementById("sec-other-results");
-          box.textContent = "";
-          if (data.otherResults.state === "error") {
-            var err = document.createElement("div");
-            err.className = "error";
-            writeError(err, "Your other results are unavailable. " + scopeHint(data.otherResults.error), data.otherResults.error);
-            box.appendChild(err);
-          } else if (data.otherResults.items.length) {
-            var details = document.createElement("details");
-            details.className = "past";
-            var summary = document.createElement("summary");
-            summary.textContent = "More results from your record (" + data.otherResults.items.length + " most recent)";
-            details.appendChild(summary);
-            details.appendChild(textP("Not ticked unless you choose to share them.", "muted"));
-            details.appendChild(itemList(data.otherResults.items));
-            box.appendChild(details);
-          }
-          updateShareCounts();
+        .sort(function (x, y) { return x.label.localeCompare(y.label); });
+    }
+
+    function renderOtherResults() {
+      var box = document.getElementById("sec-other-results");
+      box.textContent = "";
+      if (data.otherResults.state === "error") {
+        var err = document.createElement("div");
+        err.className = "error";
+        writeError(err, "Your other results are unavailable. " + scopeHint(data.otherResults.error), data.otherResults.error);
+        box.appendChild(err);
+      } else if (data.otherResults.items.length) {
+        var details = document.createElement("details");
+        details.className = "past";
+        var summary = document.createElement("summary");
+        summary.textContent = "More results from your record (" + plural(data.otherResults.items.length, "test") + ")";
+        details.appendChild(summary);
+        details.appendChild(textP("The latest reading of every other lab and vital sign in your record. Not ticked unless you choose to share them.", "muted"));
+        ["Vital signs", "Lab results"].forEach(function (category) {
+          var items = data.otherResults.items.filter(function (item) { return item.category === category; });
+          if (!items.length) return;
+          var h = document.createElement("h4");
+          h.className = "list-heading";
+          h.textContent = category;
+          details.appendChild(h);
+          details.appendChild(itemList(items));
         });
+        box.appendChild(details);
+      }
+      updateShareCounts();
     }
 
     // ================================================================
@@ -1303,6 +1320,8 @@
         prefs.medAnswers[target.dataset.medKey] = target.value;
       } else if (target.id === "no-allergies") {
         prefs.noAllergies = target.checked;
+      } else if (target.dataset.shareNote) {
+        prefs.shareNotes[target.dataset.shareNote] = target.checked;
       } else {
         return;
       }
@@ -1374,8 +1393,9 @@
         } else text = chosen + " of " + info.items.length;
         ul.appendChild(countRow(SECTIONS[name].label, text));
       });
-      var noteCount = patientNoteLines().length;
-      ul.appendChild(countRow("Your notes", noteCount ? plural(noteCount, "item") : "none yet"));
+      var written = ["reason", "questions", "changes"].filter(function (f) { return (prefs.notes[f] || "").trim(); });
+      var sharedNotes = written.filter(function (f) { return prefs.shareNotes[f]; });
+      ul.appendChild(countRow("Your notes", written.length ? sharedNotes.length + " of " + written.length + " shared" : "none written yet"));
     }
     // One line of "You are sharing": the section on the left, the count on the right.
     // A visually hidden colon keeps it reading as "Allergies: 1 of 1".
@@ -1425,7 +1445,8 @@
     }
 
     function emptyPrefs() {
-      return { version: 1, selected: {}, medAnswers: {}, noAllergies: false, notes: { reason: "", questions: "", changes: "" }, charts: null };
+      return { version: 1, selected: {}, medAnswers: {}, noAllergies: false, notes: { reason: "", questions: "", changes: "" },
+        shareNotes: { reason: true, questions: true, changes: true }, charts: null };
     }
 
     function loadPrefs() {
@@ -1438,6 +1459,7 @@
             medAnswers: saved.medAnswers || {},
             noAllergies: !!saved.noAllergies,
             notes: Object.assign(emptyPrefs().notes, saved.notes || {}),
+            shareNotes: Object.assign(emptyPrefs().shareNotes, saved.shareNotes || {}),
             charts: Array.isArray(saved.charts) ? saved.charts : null,
             updatedAt: saved.updatedAt
           };
@@ -1467,6 +1489,9 @@
       document.getElementById("note-reason").value = prefs.notes.reason || "";
       document.getElementById("note-questions").value = prefs.notes.questions || "";
       document.getElementById("note-changes").value = prefs.notes.changes || "";
+      document.querySelectorAll("[data-share-note]").forEach(function (box) {
+        box.checked = prefs.shareNotes[box.dataset.shareNote] !== false;
+      });
       if (prefs.updatedAt) {
         document.getElementById("save-status").textContent =
           "Restored your notes and choices saved on this device on " + formatDate(prefs.updatedAt) + ".";
@@ -1618,11 +1643,14 @@
     function patientNoteLines() {
       var lines = [];
       var n = prefs.notes;
-      if (n.reason && n.reason.trim()) lines.push("Reason for visit: " + n.reason.trim());
-      (n.questions || "").split("\n").map(function (q) { return q.trim(); }).filter(Boolean).forEach(function (q) {
-        lines.push("Question: " + q);
-      });
-      if (n.changes && n.changes.trim()) lines.push("New or missing from the record: " + n.changes.trim());
+      var share = prefs.shareNotes;
+      if (share.reason && n.reason && n.reason.trim()) lines.push("Reason for visit: " + n.reason.trim());
+      if (share.questions) {
+        (n.questions || "").split("\n").map(function (q) { return q.trim(); }).filter(Boolean).forEach(function (q) {
+          lines.push("Question: " + q);
+        });
+      }
+      if (share.changes && n.changes && n.changes.trim()) lines.push("New or missing from the record: " + n.changes.trim());
       data.medications.items.forEach(function (item) {
         var answer = prefs.medAnswers[item.key];
         if (item.askStillTaking && answer && isShared(item)) lines.push(item.label + ": " + ANSWERS[answer] + ".");
@@ -1871,11 +1899,16 @@
         .then(function (list) {
           list = (list || []).filter(function (r) { return r && r.resourceType === "Observation" && r.status !== "entered-in-error"; });
           trends = { state: "ok", catalog: buildCatalog(list) };
+          data.otherResults = { state: "ok", items: otherResultItems(trends.catalog) };
         })
         .catch(function (error) {
           trends = { state: "error", catalog: {}, error: error };
+          data.otherResults = { state: "error", items: [], error: error };
         })
-        .then(renderTrends);
+        .then(function () {
+          renderOtherResults();
+          renderTrends();
+        });
     }
 
     function buildCatalog(observations) {
@@ -1893,7 +1926,7 @@
         var raw = rawDate(o);
         function add(chart, index, quantity) {
           if (!hasNumber(quantity)) return;
-          chart.series[index].points.push({ t: t, raw: raw, v: quantity.value, unit: friendlyUnit(quantity.unit || quantity.code) });
+          chart.series[index].points.push({ t: t, raw: raw, v: quantity.value, unit: friendlyUnit(quantity.unit || quantity.code), res: o });
         }
         var category = hasCategory(o, "laboratory") ? "Lab results" : "Vital signs";
         if (hasCode(o.code, CODES.bpPanel) || hasCode(o.code, CODES.bpPanelAlt)) {
@@ -2546,7 +2579,9 @@
     function friendlyUnit(unit) {
       if (!unit) return "";
       var map = { "mm[Hg]": "mmHg", "[in_i]": "in", "[lb_av]": "lb" };
-      return map[unit] || unit;
+      if (map[unit]) return map[unit];
+      // UCUM details: drop {annotations} like "{score}", write 10*6 as 10^6.
+      return unit.replace(/\{[^}]*\}/g, "").replace(/10\*(\d+)/g, "10^$1").trim();
     }
 
     function codeText(codeable) {
