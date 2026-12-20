@@ -247,6 +247,16 @@
 
     /* ---------- Trends tab ---------- */
     .trend-intro { margin: 0 0 1rem; max-width: 60rem; }
+    .picker { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.25rem; }
+    .picker-field { flex: 1 1 26rem; min-width: 0; }
+    .picker label { display: block; font-weight: 700; color: var(--forest); }
+    .picker .hint { display: block; color: var(--muted); font-size: 0.875rem; }
+    .picker-row { display: flex; gap: 0.5rem; margin-top: 0.4rem; }
+    .picker select {
+      font: inherit; flex: 1; min-width: 0; min-height: 2.75rem; padding: 0.4rem 0.6rem;
+      border: 1px solid #8a9a8f; border-radius: 8px; background: #fff; color: var(--text);
+    }
+    .remove-chart { margin-left: auto; font-size: 0.9rem; min-height: 1.5rem; }
     .chart-grid { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
     @media (min-width: 64rem) { .chart-grid { grid-template-columns: 1fr 1fr; } .chart-grid .wide { grid-column: 1 / -1; } }
     .chart-card .latest { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin: 0 0 0.75rem; }
@@ -522,13 +532,22 @@
 
         <!-- Tab 2: trends -->
         <section id="panel-trends" role="tabpanel" aria-labelledby="tab-trends" tabindex="0" hidden>
-          <p class="trend-intro">Every reading in your record for these tests, oldest to newest. Point to or tap a chart, or focus it and use the arrow keys, to see each reading. These charts show what was recorded; they do not say whether a value is healthy. Ask your doctor what your numbers mean for you.</p>
+          <p class="trend-intro">See how your results have changed over time. We start with a few common ones; add any other test from your record, or remove a chart you don't need. Point to or tap a chart, or focus it and use the arrow keys, to read each value. These charts show what was recorded; they do not say whether a value is healthy. Ask your doctor what your numbers mean for you.</p>
           <div id="trends-status" class="status" role="status">Loading your results…</div>
           <div id="trends-error" class="error" role="alert" hidden></div>
-          <div class="chart-grid" id="chart-grid" hidden>
-            <section class="card chart-card wide" id="chart-bp" aria-labelledby="chart-bp-title"></section>
-            <section class="card chart-card" id="chart-cholesterol" aria-labelledby="chart-cholesterol-title"></section>
-            <section class="card chart-card" id="chart-height" aria-labelledby="chart-height-title"></section>
+          <div id="trends-body" hidden>
+            <form class="card picker" id="chart-picker-form">
+              <div class="picker-field">
+                <label for="chart-picker">Add a chart</label>
+                <span class="hint" id="chart-picker-hint">Every lab result and vital sign in your record that has a number.</span>
+                <div class="picker-row">
+                  <select id="chart-picker" aria-describedby="chart-picker-hint"></select>
+                  <button type="submit" id="add-chart">Add chart</button>
+                </div>
+              </div>
+              <button type="button" class="link-button" id="reset-charts" hidden>Go back to the suggested charts</button>
+            </form>
+            <div class="chart-grid" id="chart-grid"></div>
           </div>
         </section>
       </div>
@@ -605,8 +624,8 @@
     var prefs = emptyPrefs();
     var storageKey = null;
     var linkCreated = false;
-    // Every Observation for the four tests, kept for the Trends charts.
-    var trends = { state: "loading", observations: [] };
+    // Every numeric lab and vital sign, grouped by test, for the Trends tab.
+    var trends = { state: "loading", catalog: {} };
 
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
@@ -642,6 +661,7 @@
             loadSection("conditions", "Condition", conditionItems),
             loadSection("immunizations", "Immunization", immunizationItems),
             loadResults(),
+            loadTrends(),
             loadOtherResults(),
             loadLastVisit()
           ]);
@@ -1027,8 +1047,6 @@
           var list = (observations || []).filter(function (item) {
             return item && item.resourceType === "Observation";
           });
-          trends = { state: "ok", observations: list };
-          renderTrends();
           if (!list.length) {
             data.keyResults = { state: "ok", items: [] };
             show("results-empty", true);
@@ -1039,8 +1057,6 @@
         })
         .catch(function (error) {
           data.keyResults = { state: "error", items: [], error: error };
-          trends = { state: "error", observations: [], error: error };
-          renderTrends();
           show("results-status", false);
           var node = document.getElementById("results-error");
           writeError(node, "We could not load your recent results. " + scopeHint(error) +
@@ -1319,6 +1335,7 @@
       if (data.keyResults.items.length) showResults(data.keyResults.items);
       document.querySelectorAll("#sec-other-results input[data-key]").forEach(function (box) { box.checked = false; });
       document.getElementById("save-status").textContent = "Cleared. Your choices are back to the defaults.";
+      renderTrends();
       choicesChanged();
     });
 
@@ -1408,7 +1425,7 @@
     }
 
     function emptyPrefs() {
-      return { version: 1, selected: {}, medAnswers: {}, noAllergies: false, notes: { reason: "", questions: "", changes: "" } };
+      return { version: 1, selected: {}, medAnswers: {}, noAllergies: false, notes: { reason: "", questions: "", changes: "" }, charts: null };
     }
 
     function loadPrefs() {
@@ -1421,6 +1438,7 @@
             medAnswers: saved.medAnswers || {},
             noAllergies: !!saved.noAllergies,
             notes: Object.assign(emptyPrefs().notes, saved.notes || {}),
+            charts: Array.isArray(saved.charts) ? saved.charts : null,
             updatedAt: saved.updatedAt
           };
         }
@@ -1819,38 +1837,104 @@
     // Trends: line charts of every reading
     // ================================================================
 
-    // Uses the same Observations as the "Recent results" table (one request,
-    // no extra scope): every reading, not just the newest.
-    // Blood pressure comes from panels (85354-9 or 55284-4, read from
-    // component[]) or from separate systolic/diastolic Observations.
-    // LDL combines 13457-7 and 18262-6. One chart never mixes units: readings
-    // in a less common unit are left out and the chart says how many.
+    // Every numeric lab and vital sign in the record is grouped into a
+    // "chartable test" by LOINC code. Two tests are combined because they are
+    // read together and share a unit (one y-axis):
+    //   Blood pressure: panels 85354-9 / 55284-4 (systolic 8480-6 and
+    //     diastolic 8462-4 read from component[]), or separate Observations.
+    //   Cholesterol: LDL (13457-7 or 18262-6) with HDL (2085-9).
+    // A few suggested charts are shown first; the patient can add any other
+    // test, or remove one. Their list is saved on this device.
     var SERIES_COLORS = ["#1d7a45", "#7a4fb5"];
     var SVG_NS = "http://www.w3.org/2000/svg";
+    var SUGGESTED_CHARTS = ["group:bp", "loinc:29463-7", "group:cholesterol", "loinc:4548-4"];
+    // Short, familiar names for common tests. Anything else uses the record's name.
+    var FRIENDLY_NAMES = {
+      "29463-7": "Weight", "39156-5": "Body mass index (BMI)", "8302-2": "Height",
+      "8867-4": "Heart rate", "9279-1": "Breathing rate", "8310-5": "Body temperature",
+      "72514-3": "Pain score (0 to 10)", "59408-5": "Oxygen saturation", "2708-6": "Oxygen saturation",
+      "4548-4": "Hemoglobin A1c", "2345-7": "Glucose", "2339-0": "Glucose",
+      "2093-3": "Total cholesterol", "2571-8": "Triglycerides",
+      "2160-0": "Creatinine", "33914-3": "Kidney function (eGFR)", "3094-0": "Urea nitrogen (BUN)",
+      "718-7": "Hemoglobin", "4544-3": "Hematocrit", "6690-2": "White blood cells", "777-3": "Platelets"
+    };
 
-    function trendCharts() {
-      var sys = [], dia = [], hdl = [], ldl = [], height = [];
-      trends.observations.forEach(function (o) {
+    function chartId(key) { return "chart-" + key.replace(/[^a-z0-9]/gi, "-"); }
+
+    // Requests: GET Observation?patient=<id>&category=vital-signs,laboratory&_count=200,
+    // following every page. Reads: Observation.code, valueQuantity,
+    // component[].valueQuantity (blood pressure), effective date, category.
+    function loadTrends() {
+      var url = "Observation?patient=" + encodeURIComponent(client.patient.id) +
+        "&category=" + encodeURIComponent("vital-signs,laboratory") + "&_count=200";
+      return client.request(url, { pageLimit: 0, flat: true })
+        .then(function (list) {
+          list = (list || []).filter(function (r) { return r && r.resourceType === "Observation" && r.status !== "entered-in-error"; });
+          trends = { state: "ok", catalog: buildCatalog(list) };
+        })
+        .catch(function (error) {
+          trends = { state: "error", catalog: {}, error: error };
+        })
+        .then(renderTrends);
+    }
+
+    function buildCatalog(observations) {
+      var catalog = {};
+      function entry(key, title, category, names) {
+        if (!catalog[key]) {
+          catalog[key] = { key: key, title: title, category: category, nameVotes: {},
+            series: names.map(function (n) { return { name: n, points: [] }; }) };
+        }
+        return catalog[key];
+      }
+      observations.forEach(function (o) {
         var t = timeOf(o);
         if (!isFinite(t)) return;
         var raw = rawDate(o);
-        function add(list, quantity) {
-          if (hasNumber(quantity)) list.push({ t: t, raw: raw, v: quantity.value, unit: friendlyUnit(quantity.unit || quantity.code) });
+        function add(chart, index, quantity) {
+          if (!hasNumber(quantity)) return;
+          chart.series[index].points.push({ t: t, raw: raw, v: quantity.value, unit: friendlyUnit(quantity.unit || quantity.code) });
         }
+        var category = hasCategory(o, "laboratory") ? "Lab results" : "Vital signs";
         if (hasCode(o.code, CODES.bpPanel) || hasCode(o.code, CODES.bpPanelAlt)) {
-          add(sys, componentQuantity(o, CODES.systolic));
-          add(dia, componentQuantity(o, CODES.diastolic));
-        } else if (hasCode(o.code, CODES.systolic)) add(sys, o.valueQuantity);
-        else if (hasCode(o.code, CODES.diastolic)) add(dia, o.valueQuantity);
-        else if (hasCode(o.code, CODES.hdl)) add(hdl, o.valueQuantity);
-        else if (hasCode(o.code, CODES.ldl) || hasCode(o.code, CODES.ldlAlt)) add(ldl, o.valueQuantity);
-        else if (hasCode(o.code, CODES.height)) add(height, o.valueQuantity);
+          var bp = entry("group:bp", "Blood pressure", "Vital signs", ["Systolic", "Diastolic"]);
+          add(bp, 0, componentQuantity(o, CODES.systolic));
+          add(bp, 1, componentQuantity(o, CODES.diastolic));
+        } else if (hasCode(o.code, CODES.systolic) || hasCode(o.code, CODES.diastolic)) {
+          add(entry("group:bp", "Blood pressure", "Vital signs", ["Systolic", "Diastolic"]),
+            hasCode(o.code, CODES.systolic) ? 0 : 1, o.valueQuantity);
+        } else if (hasCode(o.code, CODES.ldl) || hasCode(o.code, CODES.ldlAlt) || hasCode(o.code, CODES.hdl)) {
+          add(entry("group:cholesterol", "LDL and HDL cholesterol", "Lab results", ["LDL", "HDL"]),
+            hasCode(o.code, CODES.hdl) ? 1 : 0, o.valueQuantity);
+        } else if (hasNumber(o.valueQuantity)) {
+          var coding = ((o.code && o.code.coding) || []).filter(function (c) { return c.system === LOINC && c.code; })[0];
+          if (!coding) return;
+          var name = FRIENDLY_NAMES[coding.code];
+          var chart = entry("loinc:" + coding.code, name || "", category, [name || "Value"]);
+          if (!name) {
+            var recordName = (o.code.text || coding.display || coding.code).replace(/\s*\[[^\]]*\]/g, "");
+            chart.nameVotes[recordName] = (chart.nameVotes[recordName] || 0) + 1;
+          }
+          add(chart, 0, o.valueQuantity);
+        }
       });
-      return [
-        { id: "bp", title: "Blood pressure", wide: true, series: [{ name: "Systolic", points: sys }, { name: "Diastolic", points: dia }] },
-        { id: "cholesterol", title: "Cholesterol", series: [{ name: "LDL", points: ldl }, { name: "HDL", points: hdl }] },
-        { id: "height", title: "Height", series: [{ name: "Height", points: height }] }
-      ].map(cleanChart);
+      Object.keys(catalog).forEach(function (key) {
+        var chart = catalog[key];
+        if (!chart.title) {
+          chart.title = Object.keys(chart.nameVotes).sort(function (a, b) { return chart.nameVotes[b] - chart.nameVotes[a]; })[0];
+          chart.series[0].name = chart.title;
+        }
+        cleanChart(chart);
+        chart.times = allTimes(chart);
+        if (!chart.times.length) delete catalog[key];
+      });
+      return catalog;
+    }
+
+    function hasCategory(observation, code) {
+      return (observation.category || []).some(function (c) {
+        return (c.coding || []).some(function (coding) { return coding.code === code; });
+      });
     }
 
     // Sorts readings oldest first, drops exact duplicates, and keeps one unit.
@@ -1860,8 +1944,9 @@
       var unit = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0] || "";
       chart.unit = unit;
       chart.dropped = 0;
-      chart.series.forEach(function (s) {
+      chart.series.forEach(function (s, i) {
         var seen = {};
+        s.color = SERIES_COLORS[i];
         s.points = s.points.filter(function (p) {
           if (p.unit !== unit) { chart.dropped++; return false; }
           var key = p.t + "|" + p.v;
@@ -1870,27 +1955,129 @@
           return true;
         }).sort(function (a, b) { return a.t - b.t; });
       });
-      chart.series.forEach(function (s, i) { s.color = SERIES_COLORS[i]; });
       return chart;
+    }
+
+    // Which charts to show: the patient's saved list, or else the suggested
+    // charts that have at least two readings and whose values change (a flat
+    // line, like an adult's height, adds nothing as a default).
+    function shownChartKeys() {
+      var catalog = trends.catalog;
+      if (Array.isArray(prefs.charts)) return prefs.charts.filter(function (key) { return catalog[key]; });
+      return SUGGESTED_CHARTS.filter(function (key) {
+        return catalog[key] && catalog[key].times.length >= 2 && !isFlat(catalog[key]);
+      });
+    }
+    function isFlat(chart) {
+      return chart.series.every(function (s) {
+        return s.points.every(function (p) { return p.v === s.points[0].v; });
+      });
+    }
+    function setShownCharts(keys) {
+      prefs.charts = keys;
+      savePrefs();
     }
 
     function renderTrends() {
       var status = document.getElementById("trends-status");
       var errorBox = document.getElementById("trends-error");
-      var grid = document.getElementById("chart-grid");
+      var body = document.getElementById("trends-body");
       status.hidden = trends.state !== "loading";
       errorBox.hidden = trends.state !== "error";
-      grid.hidden = trends.state !== "ok";
+      body.hidden = trends.state !== "ok";
       if (trends.state === "error") {
         writeError(errorBox, "We could not load your results, so there is nothing to chart. " +
           scopeHint(trends.error) + "This does not mean you have no results.", trends.error);
         return;
       }
       if (trends.state !== "ok" || currentTab !== "trends") return;
-      trendCharts().forEach(function (chart) {
-        drawChartCard(document.getElementById("chart-" + chart.id), chart);
+
+      var shown = shownChartKeys();
+      renderPicker(shown);
+      var grid = document.getElementById("chart-grid");
+      grid.textContent = "";
+      if (!Object.keys(trends.catalog).length) {
+        grid.appendChild(textP("No lab results or vital signs with numbers are listed in your record. That does not mean you have none.", "empty"));
+        return;
+      }
+      if (!shown.length) {
+        grid.appendChild(textP("No charts selected. Choose a test above to add a chart.", "empty"));
+        return;
+      }
+      shown.forEach(function (key) {
+        var chart = trends.catalog[key];
+        var card = document.createElement("section");
+        card.className = "card chart-card" + (key === "group:bp" ? " wide" : "");
+        card.id = chartId(key);
+        card.setAttribute("aria-labelledby", card.id + "-title");
+        grid.appendChild(card);
+        drawChartCard(card, chart);
       });
     }
+
+    // "Add a chart": a list of every chartable test, grouped by category,
+    // with how many readings each has. Tests already shown are left out.
+    function renderPicker(shown) {
+      var select = document.getElementById("chart-picker");
+      var previous = select.value;
+      select.textContent = "";
+      var placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose a test…";
+      select.appendChild(placeholder);
+      var groups = { "Vital signs": [], "Lab results": [] };
+      Object.keys(trends.catalog).forEach(function (key) {
+        if (shown.indexOf(key) === -1) groups[trends.catalog[key].category].push(trends.catalog[key]);
+      });
+      Object.keys(groups).forEach(function (label) {
+        if (!groups[label].length) return;
+        var group = document.createElement("optgroup");
+        group.label = label;
+        groups[label].sort(function (a, b) { return a.title.localeCompare(b.title); }).forEach(function (chart) {
+          var option = document.createElement("option");
+          option.value = chart.key;
+          var last = chart.times[chart.times.length - 1];
+          option.textContent = chart.title + " (" + plural(chart.times.length, "reading") +
+            ", last " + formatDate(pointAt(chart, last).raw) + ")";
+          group.appendChild(option);
+        });
+        select.appendChild(group);
+      });
+      if (previous && select.querySelector('option[value="' + previous + '"]')) select.value = previous;
+      document.getElementById("add-chart").disabled = select.options.length < 2;
+      document.getElementById("reset-charts").hidden = !Array.isArray(prefs.charts);
+    }
+
+    document.getElementById("chart-picker-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var key = document.getElementById("chart-picker").value;
+      if (!key) {
+        document.getElementById("chart-picker").focus();
+        return;
+      }
+      var keys = shownChartKeys().filter(function (k) { return k !== key; });
+      keys.unshift(key);
+      setShownCharts(keys);
+      document.getElementById("chart-picker").value = "";
+      renderTrends();
+      var heading = document.getElementById(chartId(key) + "-title");
+      heading.tabIndex = -1;
+      heading.focus();
+    });
+    document.getElementById("reset-charts").addEventListener("click", function () {
+      prefs.charts = null;
+      savePrefs();
+      renderTrends();
+      document.getElementById("chart-picker").focus();
+    });
+    document.getElementById("chart-grid").addEventListener("click", function (event) {
+      var button = event.target.closest("[data-remove-chart]");
+      if (!button) return;
+      var key = button.dataset.removeChart;
+      setShownCharts(shownChartKeys().filter(function (k) { return k !== key; }));
+      renderTrends();
+      document.getElementById("chart-picker").focus();
+    });
 
     function drawChartCard(card, chart) {
       card.textContent = "";
@@ -1898,9 +2085,16 @@
       head.className = "card-head";
       head.innerHTML = '<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></svg></span>';
       var h = document.createElement("h3");
-      h.id = "chart-" + chart.id + "-title";
+      h.id = chartId(chart.key) + "-title";
       h.textContent = chart.title + (chart.unit ? " (" + chart.unit + ")" : "");
       head.appendChild(h);
+      var remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "link-button remove-chart";
+      remove.dataset.removeChart = chart.key;
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", "Remove the " + chart.title + " chart");
+      head.appendChild(remove);
       card.appendChild(head);
 
       var all = allTimes(chart);
@@ -1959,12 +2153,13 @@
 
       var notes = [];
       if (all.length === 1) notes.push("Only one reading so far, so there is no trend to show yet.");
-      else notes.push(plural(all.length, "reading") + " from " + first + " to " + last + ".");
+      else notes.push(plural(all.length, "reading") + " from " + first + " to " + last + "." +
+        (isFlat(chart) ? " Every reading is the same." : ""));
       if (chart.dropped) notes.push(plural(chart.dropped, "reading") + " recorded in other units are not shown.");
       card.appendChild(textP(notes.join(" "), "chart-note"));
 
       // Table view of the same numbers.
-      var tableId = "chart-" + chart.id + "-table";
+      var tableId = chartId(chart.key) + "-table";
       var toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = "secondary table-toggle";
@@ -2005,7 +2200,7 @@
     function latestText(chart) {
       var unit = chart.unit ? " " + chart.unit : "";
       var lasts = chart.series.map(function (s) { return s.points[s.points.length - 1]; });
-      if (chart.id === "bp" && lasts[0] && lasts[1] && lasts[0].t === lasts[1].t) {
+      if (chart.key === "group:bp" && lasts[0] && lasts[1] && lasts[0].t === lasts[1].t) {
         return trimNumber(lasts[0].v) + "/" + trimNumber(lasts[1].v) + unit;
       }
       if (chart.series.length === 1) return trimNumber(lasts[0].v) + unit;

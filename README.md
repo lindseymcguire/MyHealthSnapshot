@@ -20,13 +20,14 @@ Static HTML and JavaScript on GitHub Pages, connected to the SMART Health IT R4 
    - A dashboard headed **Get ready for your next visit**, with **Adolfo Marquardt** (Male, born Aug 2, 1949), **Your last visit** (Dec 20, 2020), and tiles for Allergies 1, Current medications 1, Current conditions 3 and Vaccines 4.
    - **Review your record**: a shellfish allergy, an inhaler with "Still taking this?", three active conditions, four vaccines, and **Recent results** (height 167.8 cm, blood pressure 122.9/84.2 mmHg, HDL 70.4 mg/dL, LDL 88.7 mg/dL).
    - **Add your notes** and **Share with your clinic** in the right-hand column, with the buttons turned on once everything has loaded.
-   - A **Trends** tab with line charts: blood pressure (10 readings, 2011–2020), cholesterol (LDL and HDL, 3 readings) and height.
+   - A **Trends** tab with two suggested charts, blood pressure (10 readings, 2011–2020) and LDL/HDL cholesterol (3 readings), plus an **Add a chart** list of his other tests.
 5. To try the workflow:
    1. Untick an item, answer "Still taking this?", and type a reason for the visit.
    2. Reload the page. Your notes and choices come back.
    3. Click **Preview what the clinic sees**, then **Create health link**.
    4. Scan the QR code, or click **Open the link as the clinic would**.
    5. Open **Trends**. Point to a chart (or Tab to it and use the arrow keys) to read each value, and click **Show as table** for the numbers.
+   6. Choose **Body mass index (BMI)** in **Add a chart** and click **Add chart**. Remove a chart, then reload: your list of charts comes back.
 6. Click **Sign out**. You can also tick the box to clear your notes from the device.
 
 Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on record and 13 active medications.
@@ -44,7 +45,7 @@ Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on rec
 3. **Confirm** each active medication: still taking, stopped, or not sure.
 4. **Add notes:** the reason for the visit, questions, and anything new or missing from the record.
 5. **Share** through a QR code or a printed page, after previewing exactly what the clinic will see.
-6. **Look back** at blood pressure, cholesterol and height over time in the Trends tab.
+6. **Look back** at results over time in the Trends tab: a few suggested charts, plus any other lab or vital sign they choose.
 
 Notes and choices are saved on the device, separately for each patient.
 
@@ -57,7 +58,7 @@ Notes and choices are saved on the device, separately for each patient.
 - the SMART Health Link with a QR code;
 - loading, empty and error states for every section;
 - a dashboard layout in sage and forest green, with at-a-glance tiles, that stacks into one column on phones;
-- a Trends tab of line charts.
+- a Trends tab of line charts, with suggested charts and an "Add a chart" picker.
 
 ## FHIR data the app reads
 
@@ -70,7 +71,8 @@ Every request uses the patient id returned at sign-in (`client.patient.id`) and 
 | MedicationRequest | `MedicationRequest?patient=<id>` | Medications. Active ones are current; the rest are past |
 | Condition | `Condition?patient=<id>` | Conditions. Active ones are current; resolved ones are past |
 | Immunization | `Immunization?patient=<id>` | Vaccines, doses grouped |
-| Observation | `Observation?patient=<id>&code=<LOINC codes>` | Recent results (newest value) and Trends charts (every value) |
+| Observation | `Observation?patient=<id>&code=<LOINC codes>` | Recent results (newest value) |
+| Observation | `Observation?patient=<id>&category=vital-signs,laboratory&_count=200` | Trends charts and the "Add a chart" list |
 | Observation | `Observation?patient=<id>&_sort=-date&_count=20` | More results (optional to share) |
 | Encounter | `Encounter?patient=<id>&_sort=-date&_count=1` | Your last visit |
 
@@ -131,6 +133,9 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
 - **The at-a-glance tiles never show "0".** They say "None listed" or "Unavailable" instead.
 - **Patient notes and medication answers are labelled patient-reported,** kept separate from the record.
 - **Trends charts:**
+  - Every numeric lab and vital sign is grouped by LOINC code into a test the patient can chart. Blood pressure (systolic and diastolic) and cholesterol (LDL and HDL) are each one chart.
+  - Suggested charts: blood pressure, weight, LDL/HDL cholesterol and A1c. A suggestion is shown only if it has at least two readings that differ, so a flat line like an adult's height isn't shown by default.
+  - The patient's own list of charts is saved on the device with their notes.
   - one y-axis per chart, so blood pressure and cholesterol each share a single unit;
   - a legend and line-end labels, so the series are not told apart by colour alone (the two colours were also checked for colour-blind readers);
   - a tooltip for pointer or keyboard, and a **Show as table** view;
