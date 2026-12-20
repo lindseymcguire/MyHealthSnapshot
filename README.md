@@ -1,6 +1,6 @@
 # My Health Snapshot
 
-**Kill the clipboard at your next visit.** A patient-facing SMART on FHIR app that replaces the intake clipboard. The patient signs in, sees their record at a glance, reviews it, chooses what to share, adds notes for the visit, and gives the clinic one QR code or a printed page. A Trends tab charts their results over time.
+**Kill the clipboard at your next visit.** A patient-facing SMART on FHIR app that replaces the intake clipboard and allows patients to see their records at a glance. The patient signs in, explores and reviews their records, chooses what to share, adds notes for the visit, and gives the clinic one QR code or a printed page. A Trends tab is an interactive way for the patient to visualize their results.
 
 The app is **read-only**: it never changes the patient's record.
 
@@ -10,34 +10,34 @@ Static HTML and JavaScript on GitHub Pages, connected to the SMART Health IT R4 
 
 | | |
 | --- | --- |
-| **First URL** | https://lindseymcguire.github.io/SMART_App/launch.html |
+| **First URL** | https://lindseymcguire.github.io/MyHealthSnapshot/launch.html |
 | **Sandbox** | [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/), opened automatically |
 | **Launch mode** | Patient standalone |
 | **Settings to enter** | None. Server, client ID, scopes and redirect URI are set in `launch.html`. |
 
 1. Open the first URL. The sandbox's **Patient Login** page appears.
-2. Choose **Mr. Adolfo Marquardt**, leave the password as it is (any value works), and click **Login**.
+2. Choose any patient, leave the password as it is (any value works), and click **Login**.
 3. On **Authorize App Launch**, click **Approve**.
 4. You return to the app. A successful launch shows:
-   - A dashboard headed **Get ready for your next visit**, with **Adolfo Marquardt** (Male, born Aug 2, 1949), **Your last visit** (Dec 20, 2020), and tiles for Allergies 1, Current medications 1, Current conditions 3 and Vaccines 4.
+   - A dashboard headed **Get ready for your next visit**, with patient name and demographics, their last visit date, and tiles counting their Allergies, Current medications, Current conditions, and Vaccines.
    - A banner saying the app only reads the record and never changes it.
-   - **Review your record**: a shellfish allergy, an inhaler with "Still taking this?", three active conditions and four vaccines.
-   - **Vital signs**: the latest of each, all from Jun 9, 2020 (blood pressure 122.9/84.2 mmHg, BMI 27.4, height 167.8 cm, pain score 1.9, weight 77.2 kg).
-   - **Lab results**: 16 tests, newest first, 10 shown, with a search box and date filter.
+   - On the **Visit Prep** tab are cards to view and select what to share
+   - Auto selects current results for **Medications** and **Conditions**
+   - **Vital signs**: auto selects the latest of each
+   - **Lab results**: auto selects newest first, with a search box, date filter, and varying selection options.
    - **Add your notes** and **Share with your clinic** in the right-hand column, with the buttons turned on once everything has loaded.
-   - A **Trends** tab that starts with no charts: a search box over his 20 chartable tests, and **Quick picks** (his tests with the most readings): Blood pressure, Pain score and LDL and HDL cholesterol.
+   - A **Trends** tab that starts with no charts: a search box over their chartable tests, and **Quick picks** (their tests with the most readings).
 5. To try the workflow:
    1. Untick an item, answer "Still taking this?", and type a reason for the visit.
    2. Reload the page. Your notes and choices come back.
    3. Click **Preview what the clinic sees**, then **Create health link**.
    4. Scan the QR code, or click **Open the link as the clinic would**.
-   5. Open **Trends** and click the **Blood pressure** quick pick. Point to the chart (or Tab to it and use the arrow keys) to read each value, and click **Show as table** for the numbers.
-   6. Type "chol" in the search box and add **LDL and HDL cholesterol**. Reload: your charts come back.
-   7. On the blood pressure chart, set **Share with my clinic** to **Last 5**. A shaded band marks the five shared readings, and the Blood pressure row in **Visit prep** now says **Readings to share: Last 5**.
-   8. In **Visit prep**, type "chol" in **Search lab tests**, then click **See trend** next to a result.
+   5. Open **Trends** and click one of the quick picks. Point to the chart (or Tab to it and use the arrow keys) to read each value, and click **Show as table** for the numbers.
+   6. Type in the search box and select. Reload: your charts come back.
+   7. On a chart, set **Share with my clinic** to **Last 5** for example. A shaded band marks the five shared readings, and the specified row in **Visit prep** now says **Readings to share: Last 5**.
+   8. In **Visit prep**, start typing in **Search lab tests** to select the result to visualize, then click **See trend** next to a result.
 6. Click **Sign out**. You can also tick the box to clear your notes from the device.
 
-Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on record, 13 active medications and 36 lab tests, with readings up to 2025.
 
 ## What the app does and who it's for
 
@@ -47,7 +47,7 @@ Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on rec
 
 **What the patient does:**
 
-1. **Review** their record, grouped like an intake form.
+1. **Review** their record, grouped like an intake form. Can explore results on the Trends tab
 2. **Tick** what to share. Current items, the latest vital signs and the labs from the latest lab date are ticked by default.
 3. **Confirm** each active medication: still taking, stopped, or not sure.
 4. **Add notes:** the reason for the visit, questions, and anything new or missing from the record, choosing which of them to share.
@@ -56,14 +56,14 @@ Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on rec
 
 Notes and choices are saved on the device, separately for each patient.
 
-**Changes from the starter app:** the starter signed in and showed the patient's name. This version adds:
+**Changes from the starting point:** this app began as a fork that signed in, listed the first 20 allergies, conditions, medications, vaccines and results, and shared all of them in an International Patient Summary through a SMART Health Link and QR code. A request that failed showed as an empty list. This version adds:
 
-- the review sections, with status badges and share checkboxes;
+- the review sections, with status badges and share checkboxes, so the patient chooses what goes in the summary;
 - Vital signs and Lab results cards (latest of each test, with search, date filter and "See trend"), and last visit;
 - the medication check and patient notes, saved on the device;
 - the visit summary, its preview and print version;
-- the SMART Health Link with a QR code;
-- loading, empty and error states for every section;
+- a SMART Health Link summary with patient notes, chosen readings, and a coded section for every category, which the viewer needs to display it;
+- loading, empty and error states for every section, so a failed request is never shown as "none";
 - a dashboard layout in sage and forest green, with at-a-glance tiles, that stacks into one column on phones;
 - a Trends tab of line charts, with a search box and quick picks for adding charts;
 - "Readings to share" for each result: latest only, the last 3, 5, 10 or 25, or all readings;
@@ -98,6 +98,7 @@ About 20 common tests also get a plain name (for example "Weight" instead of "Bo
 
 - Each resource points to the patient, which is why every search filters by `patient=<id>`.
 - The shared summary is a FHIR `Bundle` of type `document`. Its `Composition` has one section per category, and each section references the resources the patient ticked.
+- Every section and every empty-section reason carries a code (LOINC for sections, `list-empty-reason` for empty ones). Patient notes use LOINC `51855-5` (Patient Note). The SMART Health Links viewer reads these codes and shows a blank page if one is missing.
 
 The code is in `index.html`: `loadSection`, `loadTrends` (with `buildCatalog` and `resultItems`), `loadLastVisit` and `buildVisitBundle`.
 
@@ -111,7 +112,7 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
 | **FHIR server (iss)** | `https://launch.smarthealthit.org/v/r4/sim/<options>/fhir`. fhir-client reads `<iss>/.well-known/smart-configuration` to find the authorize and token endpoints. |
 | **Client ID** | `my_web_app`. A public name for the app, not a secret. There is no client secret, because a browser app can't hide one; PKCE protects the exchange instead. The access token is a separate, short-lived credential issued after the patient approves. |
 | **Scopes** | `launch/patient` (pick a patient and return their id), `openid fhirUser` (identify the user), and read-only `patient/*.read` for Patient, AllergyIntolerance, Condition, MedicationRequest, Immunization, Observation and Encounter. The server may grant fewer; a refused read shows that section as unavailable. |
-| **Redirect URI** | `index.html`, which becomes `https://lindseymcguire.github.io/SMART_App/index.html`. It must match the registered URI so the authorization code can only go back to this app. |
+| **Redirect URI** | `index.html`, which becomes `https://lindseymcguire.github.io/MyHealthSnapshot/index.html`. It must match the registered URI so the authorization code can only go back to this app. |
 
 **The flow:**
 
@@ -131,7 +132,7 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
 
   | Situation | What the patient sees | What the shared summary says |
   | --- | --- | --- |
-  | Nothing found | "No allergies are listed in your record. That does not mean you have none." | Empty |
+  | Nothing found | "No allergies are listed in your record. That does not mean you have none." | "None listed in the patient's record", coded as information not available (not as "none") |
   | Request failed | "Allergies are unavailable…" | Unavailable |
   | Patient unticked everything | The unticked list | Withheld |
   | Patient ticks "I have no allergies" | The tick | No known allergies, labelled patient-reported |
@@ -147,10 +148,11 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
   - Every numeric lab and vital sign is grouped by LOINC code into a test the patient can chart. Blood pressure (systolic and diastolic) and cholesterol (LDL and HDL) are each one chart.
   - The tab starts with **no charts**, so nothing is chosen for the patient. A search box finds any test, and **Quick picks** offer the three tests with the most readings. Tests whose readings are all the same, like an adult's height, are left out of quick picks.
   - The patient's own list of charts is saved on the device with their notes.
-  - one y-axis per chart, so blood pressure and cholesterol each share a single unit;
-  - a legend and line-end labels, so the series are not told apart by colour alone (the two colours were also checked for colour-blind readers);
-  - a tooltip for pointer or keyboard, and a **Show as table** view;
-  - no healthy ranges or judgements. The page tells the patient to ask their doctor.
+  - Each chart has:
+    - one y-axis per chart, so blood pressure and cholesterol each share a single unit;
+    - a legend and line-end labels, so the series are not told apart by colour alone (the two colours were also checked for colour-blind readers);
+    - a tooltip for pointer or keyboard, and a **Show as table** view;
+    - no healthy ranges or judgements. The page tells the patient to ask their doctor.
 - **The preview is drawn from the exact summary that is shared.**
 - **Limits of what's shown:**
   - Results are shown without interpretation.
@@ -195,11 +197,6 @@ This is the app's Kill the Clipboard feature ([CMS initiative](https://www.cms.g
 
 **Why it helps:** intake answers come from the record instead of memory. The patient adds only what the record can't know. Staff receive structured data instead of retyping a form.
 
-**What's planned:**
-
-- link passcodes, expiry and revoking;
-- saving notes back to the record;
-- validating the summary against the IPS profiles.
 
 ## Files
 
