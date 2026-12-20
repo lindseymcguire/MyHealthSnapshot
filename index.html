@@ -1747,7 +1747,9 @@
           section.emptyReason = emptyReason("nilknown", "Nil known");
           lines.push("No allergies are listed in the record. The patient reports no known allergies (patient-reported).");
         } else {
-          section.emptyReason = { text: "None listed in the patient's record" };
+          // "unavailable", not "nilknown": an empty search does not prove there are none.
+          section.emptyReason = emptyReason("unavailable", "Information not available");
+          section.emptyReason.text = "None listed in the patient's record";
           lines.push("None listed in the patient's record. This does not confirm that there are none.");
         }
         section.text = narrative(lines);
@@ -1758,7 +1760,9 @@
       if (notes.length) {
         sections.push({
           title: "Patient-reported information",
-          code: { text: "Patient-reported information" },
+          // A coded section code: the SMART Health Links viewer reads
+          // code.coding[0] for every section and shows nothing without it.
+          code: { coding: [{ system: LOINC, code: "51855-5", display: "Patient Note" }], text: "Patient-reported information" },
           author: [{ reference: patientUrl }],
           text: narrative(notes, "Entered by the patient for this visit. Not part of the medical record.")
         });
