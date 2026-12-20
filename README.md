@@ -56,14 +56,14 @@ Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on rec
 
 Notes and choices are saved on the device, separately for each patient.
 
-**Changes from the starting point:** this app began as a fork that signed in, listed the first 20 allergies, conditions, medications, vaccines and results, and shared all of them in an International Patient Summary through a SMART Health Link and QR code. A request that failed showed as an empty list. This version adds:
+**Changes from the starter app:** the starter signed in and showed the patient's name. This version adds:
 
-- the review sections, with status badges and share checkboxes, so the patient chooses what goes in the summary;
+- the review sections, with status badges and share checkboxes;
 - Vital signs and Lab results cards (latest of each test, with search, date filter and "See trend"), and last visit;
 - the medication check and patient notes, saved on the device;
 - the visit summary, its preview and print version;
-- a SMART Health Link summary with patient notes, chosen readings, and a coded section for every category, which the viewer needs to display it;
-- loading, empty and error states for every section, so a failed request is never shown as "none";
+- the SMART Health Link with a QR code;
+- loading, empty and error states for every section;
 - a dashboard layout in sage and forest green, with at-a-glance tiles, that stacks into one column on phones;
 - a Trends tab of line charts, with a search box and quick picks for adding charts;
 - "Readings to share" for each result: latest only, the last 3, 5, 10 or 25, or all readings;
@@ -98,7 +98,6 @@ About 20 common tests also get a plain name (for example "Weight" instead of "Bo
 
 - Each resource points to the patient, which is why every search filters by `patient=<id>`.
 - The shared summary is a FHIR `Bundle` of type `document`. Its `Composition` has one section per category, and each section references the resources the patient ticked.
-- Every section and every empty-section reason carries a code (LOINC for sections, `list-empty-reason` for empty ones). Patient notes use LOINC `51855-5` (Patient Note). The SMART Health Links viewer reads these codes and shows a blank page if one is missing.
 
 The code is in `index.html`: `loadSection`, `loadTrends` (with `buildCatalog` and `resultItems`), `loadLastVisit` and `buildVisitBundle`.
 
@@ -132,7 +131,7 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
 
   | Situation | What the patient sees | What the shared summary says |
   | --- | --- | --- |
-  | Nothing found | "No allergies are listed in your record. That does not mean you have none." | "None listed in the patient's record", coded as information not available (not as "none") |
+  | Nothing found | "No allergies are listed in your record. That does not mean you have none." | Empty |
   | Request failed | "Allergies are unavailable…" | Unavailable |
   | Patient unticked everything | The unticked list | Withheld |
   | Patient ticks "I have no allergies" | The tick | No known allergies, labelled patient-reported |
@@ -148,11 +147,10 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
   - Every numeric lab and vital sign is grouped by LOINC code into a test the patient can chart. Blood pressure (systolic and diastolic) and cholesterol (LDL and HDL) are each one chart.
   - The tab starts with **no charts**, so nothing is chosen for the patient. A search box finds any test, and **Quick picks** offer the three tests with the most readings. Tests whose readings are all the same, like an adult's height, are left out of quick picks.
   - The patient's own list of charts is saved on the device with their notes.
-  - Each chart has:
-    - one y-axis per chart, so blood pressure and cholesterol each share a single unit;
-    - a legend and line-end labels, so the series are not told apart by colour alone (the two colours were also checked for colour-blind readers);
-    - a tooltip for pointer or keyboard, and a **Show as table** view;
-    - no healthy ranges or judgements. The page tells the patient to ask their doctor.
+  - one y-axis per chart, so blood pressure and cholesterol each share a single unit;
+  - a legend and line-end labels, so the series are not told apart by colour alone (the two colours were also checked for colour-blind readers);
+  - a tooltip for pointer or keyboard, and a **Show as table** view;
+  - no healthy ranges or judgements. The page tells the patient to ask their doctor.
 - **The preview is drawn from the exact summary that is shared.**
 - **Limits of what's shown:**
   - Results are shown without interpretation.
