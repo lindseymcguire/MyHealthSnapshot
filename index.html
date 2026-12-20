@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Visit prep | SMART Patient App</title>
+  <title>My Health Snapshot</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -191,8 +191,34 @@
     table.results label { display: flex; gap: 0.5rem; align-items: flex-start; }
     table.results input { width: 1.2rem; height: 1.2rem; margin-top: 0.2rem; flex: none; accent-color: var(--accent); }
     .value { font-weight: 700; font-variant-numeric: tabular-nums; }
+    table.results td, table.results thead th { white-space: nowrap; }
+    table.results thead th:first-child { width: 100%; }
+    @media (max-width: 34rem) {
+      /* Phones: date moves under the result so the table fits without scrolling. */
+      table.results thead th:nth-child(3), table.results td:nth-child(3) { display: none; }
+      table.results td:nth-child(2)::after { content: attr(data-date); display: block; font-weight: 400; color: var(--muted); font-size: 0.85rem; }
+      table.results th, table.results td { padding: 0.5rem 0.3rem; }
+      table.results td, table.results thead th { white-space: normal; }
+      table.results thead th:first-child { width: auto; }
+      table.results .value { white-space: nowrap; }
+    }
     .not-recorded { font-style: italic; color: var(--muted); font-weight: normal; }
-    .card-foot { display: flex; justify-content: flex-end; margin-top: 0.6rem; }
+    .lab-controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; margin: 0.25rem 0 0.5rem; }
+    .lab-controls .control { display: flex; flex-direction: column; gap: 0.25rem; }
+    .lab-controls .control:first-child { flex: 1 1 16rem; }
+    .lab-controls label { font-weight: 600; font-size: 0.9rem; }
+    .lab-controls input, .lab-controls select {
+      font: inherit; min-height: 2.75rem; padding: 0.4rem 0.6rem; border: 1px solid #8a9a8f; border-radius: 8px; background: #fff; color: var(--text);
+    }
+    .show-more { margin-top: 0.75rem; }
+    .readonly-banner {
+      display: flex; gap: 0.75rem; align-items: flex-start; background: var(--sage-soft);
+      border: 1px solid #b9d0c1; border-left: 6px solid var(--accent); border-radius: var(--radius);
+      padding: 0.85rem 1rem; margin: 0 0 1rem;
+    }
+    .readonly-banner svg { width: 1.4rem; height: 1.4rem; flex: none; color: var(--accent); margin-top: 0.1rem; }
+    .readonly-banner p { margin: 0; }
+    .hint-line { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.2rem 0 0 1.85rem; }
 
     /* Notes form. */
     .field { margin-top: 0.9rem; }
@@ -326,7 +352,7 @@
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#162914" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6M10 2h4v4h-4zM6 6h12v15H6z"/><path d="m9 13 2 2 4-4"/></svg>
         </span>
         <div>
-          <span class="brand-name">Visit prep</span>
+          <span class="brand-name">My Health Snapshot</span>
           <h1 id="page-title">Kill the clipboard</h1>
         </div>
       </div>
@@ -396,6 +422,10 @@
 
         <!-- Tab 1: visit prep -->
         <section id="panel-visit" role="tabpanel" aria-labelledby="tab-visit" tabindex="0">
+          <div class="readonly-banner" role="note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <p><strong>This app only reads your health record. It never changes it.</strong> Your ticks, answers and notes are saved on this device and reach your clinic only if you share them, marked as coming from you.</p>
+          </div>
           <ol class="steps" aria-label="Steps">
             <li><a href="#step-review"><span class="step-number" aria-hidden="true">1</span><span><strong>Review</strong> your record</span></a></li>
             <li><a href="#step-notes"><span class="step-number" aria-hidden="true">2</span><span><strong>Add notes</strong> for your doctor</span></a></li>
@@ -444,23 +474,39 @@
                   <div id="sec-immunizations"><p class="status">Loading…</p></div>
                 </section>
 
-                <section class="card wide" id="card-results" aria-labelledby="results-heading">
+                <section class="card wide" id="card-vitals" aria-labelledby="vitals-heading">
+                  <div class="card-head">
+                    <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/><path d="M3.2 12h4.3l1.5-3 3 6 1.5-3h7.3"/></svg></span>
+                    <h3 id="vitals-heading">Vital signs</h3>
+                  </div>
+                  <p id="vitals-status" class="status" role="status">Loading vital signs…</p>
+                  <div id="vitals-error" class="error" role="alert" hidden></div>
+                  <div id="vitals-body"></div>
+                </section>
+
+                <section class="card wide" id="card-labs" aria-labelledby="labs-heading">
                   <div class="card-head">
                     <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6l-5 9a3 3 0 0 0 2.6 4.5h10.8A3 3 0 0 0 20 17l-5-9V2M8 2h8M7 15h10"/></svg></span>
-                    <h3 id="results-heading">Recent results</h3>
+                    <h3 id="labs-heading">Lab results</h3>
                   </div>
-                  <p id="results-status" class="status" role="status">Loading recent results…</p>
-                  <div id="results-error" class="error" role="alert" hidden></div>
-                  <p id="results-empty" class="empty" hidden>This sandbox patient has no matching observations for height, blood pressure, HDL, or LDL.</p>
-                  <table id="results-table" class="results" hidden>
-                    <caption>Most recent value for each test. Tick a result to share it.</caption>
-                    <thead>
-                      <tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Date</th></tr>
-                    </thead>
-                    <tbody id="results-body"></tbody>
-                  </table>
-                  <div class="card-foot"><button type="button" class="link-button" data-tab-target="trends">See these over time in Trends</button></div>
-                  <div id="sec-other-results"></div>
+                  <p id="labs-status" class="status" role="status">Loading lab results…</p>
+                  <div id="labs-error" class="error" role="alert" hidden></div>
+                  <div class="lab-controls" id="lab-controls" hidden>
+                    <div class="control">
+                      <label for="lab-search">Search lab tests</label>
+                      <input type="search" id="lab-search" placeholder="For example: cholesterol" autocomplete="off">
+                    </div>
+                    <div class="control">
+                      <label for="lab-since">Dates</label>
+                      <select id="lab-since">
+                        <option value="all">All dates</option>
+                        <option value="1">Last year</option>
+                        <option value="5">Last 5 years</option>
+                      </select>
+                    </div>
+                  </div>
+                  <p id="labs-count" class="muted small" role="status"></p>
+                  <div id="labs-body"></div>
                 </section>
               </div>
             </section>
@@ -472,8 +518,7 @@
                   <span class="step-number" aria-hidden="true">2</span>
                   <h2 id="notes-heading">Add your notes</h2>
                 </div>
-                <p class="small">Tick <strong>Share with my clinic</strong> under any note you want your clinic to see. Shared notes are marked <strong>patient-reported</strong>.</p>
-                <p class="notes-disclosure small"><strong>Your notes are not added to your medical record.</strong> They are saved only on this device and are sent to your clinic only if you share them. This app can read your record but cannot change it.</p>
+                <p class="small">Tick <strong>Share with my clinic</strong> under any note you want your clinic to see. Shared notes are marked <strong>patient-reported</strong> and are not added to your medical record.</p>
                 <form id="notes-form" autocomplete="off">
                   <div class="field">
                     <label for="note-reason">Reason for this visit</label>
@@ -583,13 +628,13 @@
     // Settings
     // ================================================================
 
-    // LOINC codes for the "Recent results" table.
-    // The two "Alt" codes are fallbacks: most SMART sandbox (Synthea) patients
-    // record blood pressure as 55284-4 and LDL as 18262-6. They are used only
-    // when the preferred code has no result.
+    // LOINC codes that need special handling in Vital signs, Lab results and
+    // Trends: blood pressure is two values in one reading, and LDL is
+    // recorded under two codes. Every other test is grouped by its own code.
+    // Both blood pressure panel codes and both LDL codes are accepted; most
+    // SMART sandbox (Synthea) patients use 55284-4 and 18262-6.
     var LOINC = "http://loinc.org";
     var CODES = {
-      height: "8302-2",
       bpPanel: "85354-9",
       systolic: "8480-6",
       diastolic: "8462-4",
@@ -625,8 +670,7 @@
       medications: { state: "loading", items: [] },
       conditions: { state: "loading", items: [] },
       immunizations: { state: "loading", items: [] },
-      keyResults: { state: "loading", items: [] },
-      otherResults: { state: "loading", items: [] }
+      results: { state: "loading", items: [] }
     };
     // What the patient chose and typed. Saved on this device (see "Saving").
     var prefs = emptyPrefs();
@@ -668,7 +712,6 @@
             loadSection("medications", "MedicationRequest", medicationItems),
             loadSection("conditions", "Condition", conditionItems),
             loadSection("immunizations", "Immunization", immunizationItems),
-            loadResults(),
             loadTrends(),
             loadLastVisit()
           ]);
@@ -706,7 +749,7 @@
       show("record", true);
       show("account-nav", true);
       document.getElementById("page-title").textContent = "Get ready for your next visit";
-      document.title = (known ? name : "Visit prep") + " | Visit prep";
+      document.title = (known ? name + " | " : "") + "My Health Snapshot";
       document.getElementById("patient-name").textContent = name;
       document.getElementById("patient-gender").textContent = patient.gender ? capitalize(patient.gender) : "Not recorded";
       document.getElementById("patient-birth-date").textContent =
@@ -904,6 +947,9 @@
       } else {
         var current = section.items.filter(function (item) { return item.current; });
         var past = section.items.filter(function (item) { return !item.current; });
+        if (name === "medications" && current.some(function (item) { return item.askStillTaking; })) {
+          box.appendChild(textP("Your \u201cStill taking this?\u201d answers are shared with your clinic as coming from you. They don\u2019t change your prescription list.", "muted small"));
+        }
         if (current.length) box.appendChild(itemList(current));
         else box.appendChild(textP("No current " + noun + " are listed in your record.", "muted"));
         if (past.length) {
@@ -924,7 +970,8 @@
         var says = document.createElement("p");
         says.className = "patient-says";
         says.innerHTML = '<input type="checkbox" id="no-allergies"> ' +
-          '<label for="no-allergies">I have no allergies that I know of <span class="muted">(shared as patient-reported)</span></label>';
+          '<label for="no-allergies">I have no allergies that I know of' +
+          '<span class="hint-line" style="margin-left:0">Shared as something you told us, not as part of your record.</span></label>';
         says.querySelector("input").checked = !!prefs.noAllergies;
         box.appendChild(says);
       }
@@ -1034,225 +1081,244 @@
     }
 
     // ================================================================
-    // Recent results (height, blood pressure, HDL, LDL)
+    // Vital signs and lab results
     // ================================================================
 
-    // Requests: GET Observation?patient=<signed-in patient id>&code=<the eight
-    // LOINC codes above>, following every page. The student should see the
-    // results table, the empty-state message, or a plain-language error.
-    function loadResults() {
-      var codeList = Object.keys(CODES).map(function (key) {
-        return LOINC + "|" + CODES[key];
-      }).join(",");
-      var url = "Observation?patient=" + encodeURIComponent(client.patient.id)
-        + "&code=" + encodeURIComponent(codeList)
-        + "&_count=100";
+    // Both cards are built from the same Observations as the Trends tab
+    // (see loadTrends): every lab and vital sign in the record, grouped by
+    // LOINC code. Each row is the latest reading of one test.
+    // Ticked by default: every vital sign's latest reading, and the labs from
+    // the most recent lab date. Ticking a row shares that one reading.
+    var LAB_PAGE = 10;
+    var labView = { search: "", since: "all", showAll: false };
 
-      return client.request(url, { pageLimit: 0, flat: true })
-        .then(function (observations) {
-          show("results-status", false);
-          var list = (observations || []).filter(function (item) {
-            return item && item.resourceType === "Observation";
-          });
-          if (!list.length) {
-            data.keyResults = { state: "ok", items: [] };
-            show("results-empty", true);
+    function resultItems(catalog) {
+      var rows = [];
+      Object.keys(catalog).forEach(function (key) {
+        var chart = catalog[key];
+        var unit = chart.unit ? " " + chart.unit : "";
+        if (key === "group:bp") {
+          var sys = chart.series[0].points, dia = chart.series[1].points;
+          var s = sys[sys.length - 1], d = dia[dia.length - 1];
+          if (s && d && s.t === d.t) {
+            rows.push(resultRow(chart, key, "Blood pressure", trimNumber(s.v) + "/" + trimNumber(d.v) + unit, s,
+              s.res === d.res ? [s.res] : [s.res, d.res]));
             return;
           }
-          data.keyResults = { state: "ok", items: buildRows(list) };
-          showResults(data.keyResults.items);
-        })
-        .catch(function (error) {
-          data.keyResults = { state: "error", items: [], error: error };
-          show("results-status", false);
-          var node = document.getElementById("results-error");
-          writeError(node, "We could not load your recent results. " + scopeHint(error) +
-            "Your other sections are not affected.", error);
-          node.hidden = false;
-        })
-        .then(updateShareCounts);
-    }
-
-    // Turns the Observations into the four rows the student sees:
-    // Height, Blood pressure, HDL, LDL. Each row uses only the most recent
-    // Observation for its code. A row with no usable value says "Not recorded".
-    // LDL uses 13457-7 first, then 18262-6 if the patient has no 13457-7 result.
-    function buildRows(observations) {
-      var height = latest(observations, CODES.height);
-      var hdl = latest(observations, CODES.hdl);
-      var ldl = latest(observations, CODES.ldl) || latest(observations, CODES.ldlAlt);
-      return [
-        quantityRow("height", "Height", height),
-        bloodPressureRow(observations),
-        quantityRow("hdl", "HDL", hdl),
-        quantityRow("ldl", "LDL", ldl)
-      ];
-    }
-
-    // Builds one row from a single Observation.
-    // Reads: Observation.valueQuantity.value and .unit, plus the result date.
-    // The student should see e.g. "172.3 cm" and its date, or "Not recorded".
-    function quantityRow(id, label, observation) {
-      var value = observation ? formatQuantity(observation.valueQuantity) : null;
-      return {
-        key: "result:" + id,
-        label: label,
-        value: value,
-        date: observation ? resultDate(observation) : "",
-        defaultOn: !!value,
-        resources: value ? [observation] : []
-      };
-    }
-
-    // Builds the Blood pressure row.
-    // First choice: the newest panel 85354-9, reading systolic 8480-6 and
-    // diastolic 8462-4 from Observation.component[].valueQuantity.
-    // Fallback: separate systolic and diastolic Observations with those codes.
-    // Last fallback: the newest 55284-4 panel, read the same way from component[].
-    // The student should see e.g. "118/74 mmHg", or "Not recorded".
-    function bloodPressureRow(observations) {
-      var panel = latest(observations, CODES.bpPanel);
-      if (!panel && !latest(observations, CODES.systolic) && !latest(observations, CODES.diastolic)) {
-        panel = latest(observations, CODES.bpPanelAlt);
-      }
-      var systolic, diastolic, date, used;
-      if (panel) {
-        systolic = componentQuantity(panel, CODES.systolic);
-        diastolic = componentQuantity(panel, CODES.diastolic);
-        date = resultDate(panel);
-        used = [panel];
-      } else {
-        var sysObs = latest(observations, CODES.systolic);
-        var diaObs = latest(observations, CODES.diastolic);
-        systolic = sysObs && sysObs.valueQuantity;
-        diastolic = diaObs && diaObs.valueQuantity;
-        date = resultDate(sysObs || diaObs || {});
-        used = [sysObs, diaObs].filter(Boolean);
-      }
-
-      var value = null;
-      if (hasNumber(systolic) && hasNumber(diastolic)) {
-        var unit = friendlyUnit(systolic.unit || systolic.code || diastolic.unit || diastolic.code);
-        value = trimNumber(systolic.value) + "/" + trimNumber(diastolic.value) + (unit ? " " + unit : "");
-      }
-      return {
-        key: "result:blood-pressure",
-        label: "Blood pressure",
-        value: value,
-        date: value ? date : "",
-        defaultOn: !!value,
-        resources: value ? used : []
-      };
-    }
-
-    // Writes the four rows into the results table. Rows with a value get a
-    // share checkbox. Missing values are written out as "Not recorded".
-    function showResults(rows) {
-      var body = document.getElementById("results-body");
-      body.textContent = "";
-      rows.forEach(function (row) {
-        var tr = document.createElement("tr");
-
-        var label = document.createElement("th");
-        label.scope = "row";
-        if (row.value) {
-          var wrap = document.createElement("label");
-          var box = document.createElement("input");
-          box.type = "checkbox";
-          box.dataset.key = row.key;
-          box.checked = isShared(row);
-          wrap.appendChild(box);
-          var hidden = document.createElement("span");
-          hidden.className = "visually-hidden";
-          hidden.textContent = "Share: ";
-          wrap.appendChild(hidden);
-          wrap.appendChild(document.createTextNode(row.label));
-          label.appendChild(wrap);
-        } else {
-          label.textContent = row.label;
         }
-
-        var value = document.createElement("td");
-        var span = document.createElement("span");
-        if (row.value) {
-          span.className = "value";
-          span.textContent = row.value;
-        } else {
-          span.className = "not-recorded";
-          span.textContent = "Not recorded";
-        }
-        value.appendChild(span);
-
-        var date = document.createElement("td");
-        date.textContent = row.date || "—";
-        if (!row.date) date.setAttribute("aria-label", "No date");
-
-        tr.appendChild(label);
-        tr.appendChild(value);
-        tr.appendChild(date);
-        body.appendChild(tr);
-      });
-      show("results-table", true);
-    }
-
-    // "More results": one row per lab or vital sign test in the record,
-    // showing its latest reading. Built from the same Observations as the
-    // Trends tab (see loadTrends), so it covers the whole record, not just
-    // the newest few. Tests already in the table above (height, blood
-    // pressure, HDL, LDL) are left out. Not ticked by default; ticking a row
-    // shares that test's latest reading.
-    var KEY_RESULT_CHARTS = { "group:bp": true, "group:cholesterol": true };
-    KEY_RESULT_CHARTS["loinc:" + CODES.height] = true;
-
-    function otherResultItems(catalog) {
-      return Object.keys(catalog)
-        .filter(function (key) { return !KEY_RESULT_CHARTS[key]; })
-        .map(function (key) {
-          var chart = catalog[key];
-          var points = chart.series[0].points;
+        chart.series.forEach(function (series, i) {
+          var points = series.points;
+          if (!points.length) return;
+          var name = chart.series.length > 1
+            ? (key === "group:cholesterol" ? series.name + " cholesterol" : chart.title + " (" + series.name.toLowerCase() + ")")
+            : chart.title;
           var newest = points[points.length - 1];
-          return {
-            key: "latest:" + key,
-            label: chart.title + ": " + trimNumber(newest.v) + (chart.unit ? " " + chart.unit : ""),
-            detail: formatDate(newest.raw),
-            category: chart.category,
-            badges: [],
-            defaultOn: false,
-            current: true,
-            resources: [newest.res]
-          };
-        })
-        .sort(function (x, y) { return x.label.localeCompare(y.label); });
+          rows.push(resultRow(chart, key + (chart.series.length > 1 ? ":" + i : ""), name,
+            trimNumber(newest.v) + unit, newest, [newest.res]));
+        });
+      });
+      // Labs from the most recent lab date are ticked by default.
+      var labs = rows.filter(function (r) { return r.category === "Lab results"; });
+      var lastLabDay = labs.reduce(function (max, r) { return r.day > max ? r.day : max; }, "");
+      rows.forEach(function (r) { r.defaultOn = r.category === "Vital signs" || r.day === lastLabDay; });
+      return rows.sort(function (a, b) { return b.t - a.t || a.name.localeCompare(b.name); });
     }
 
-    function renderOtherResults() {
-      var box = document.getElementById("sec-other-results");
-      box.textContent = "";
-      if (data.otherResults.state === "error") {
-        var err = document.createElement("div");
-        err.className = "error";
-        writeError(err, "Your other results are unavailable. " + scopeHint(data.otherResults.error), data.otherResults.error);
-        box.appendChild(err);
-      } else if (data.otherResults.items.length) {
-        var details = document.createElement("details");
-        details.className = "past";
-        var summary = document.createElement("summary");
-        summary.textContent = "More results from your record (" + plural(data.otherResults.items.length, "test") + ")";
-        details.appendChild(summary);
-        details.appendChild(textP("The latest reading of every other lab and vital sign in your record. Not ticked unless you choose to share them.", "muted"));
-        ["Vital signs", "Lab results"].forEach(function (category) {
-          var items = data.otherResults.items.filter(function (item) { return item.category === category; });
-          if (!items.length) return;
-          var h = document.createElement("h4");
-          h.className = "list-heading";
-          h.textContent = category;
-          details.appendChild(h);
-          details.appendChild(itemList(items));
-        });
-        box.appendChild(details);
-      }
+    function resultRow(chart, key, name, value, point, resources) {
+      return {
+        key: "latest:" + key,
+        chartKey: chart.key,
+        readings: chart.times.length,
+        name: name,
+        value: value,
+        label: name,                          // the shared summary reads
+        detail: "",                           // "label: value (date)"
+        date: formatDate(point.raw),
+        day: String(point.raw).slice(0, 10),
+        t: point.t,
+        category: chart.category,
+        badges: [],
+        current: true,
+        resources: resources
+      };
+    }
+
+    function renderResults() {
+      ["vitals", "labs"].forEach(function (which) {
+        show(which + "-status", data.results.state === "loading");
+        var err = document.getElementById(which + "-error");
+        err.hidden = data.results.state !== "error";
+        if (data.results.state === "error") {
+          writeError(err, (which === "vitals" ? "Vital signs are" : "Lab results are") +
+            " unavailable. We could not load them from your record. " + scopeHint(data.results.error) +
+            "This does not mean you have none.", data.results.error);
+        }
+      });
+      if (data.results.state !== "ok") return;
+      renderVitals();
+      renderLabs();
       updateShareCounts();
     }
+
+    function renderVitals() {
+      var rows = data.results.items.filter(function (r) { return r.category === "Vital signs"; });
+      var box = document.getElementById("vitals-body");
+      box.textContent = "";
+      if (!rows.length) {
+        box.appendChild(textP("No vital signs are listed in your record. That does not mean you have none.", "empty"));
+        return;
+      }
+      box.appendChild(resultTable(rows, "Vital sign", "Latest reading of each vital sign. Tick a reading to share it."));
+    }
+
+    function renderLabs() {
+      var all = data.results.items.filter(function (r) { return r.category === "Lab results"; });
+      var controls = document.getElementById("lab-controls");
+      var box = document.getElementById("labs-body");
+      var status = document.getElementById("labs-count");
+      box.textContent = "";
+      controls.hidden = !all.length;
+      if (!all.length) {
+        status.textContent = "";
+        box.appendChild(textP("No lab results are listed in your record. That does not mean you have none.", "empty"));
+        return;
+      }
+      var search = labView.search.trim().toLowerCase();
+      var cutoff = labView.since === "all" ? -Infinity
+        : Date.now() - Number(labView.since) * 365.25 * 86400000;
+      var matches = all.filter(function (r) {
+        return r.t >= cutoff && (!search || r.name.toLowerCase().indexOf(search) !== -1);
+      });
+      var visible = labView.showAll ? matches : matches.slice(0, LAB_PAGE);
+      var ticked = all.filter(isShared).length;
+      var filtered = search || labView.since !== "all";
+      status.textContent = "Showing " + visible.length + " of " + plural(all.length, "lab test") +
+        (filtered ? " (filtered)" : "") + ". " + ticked + " ticked to share" +
+        (filtered && ticked ? "; ticked results stay shared even when a filter hides them." : ".");
+
+      if (!matches.length) {
+        var none = textP("No lab results match " + (search ? "\u201c" + labView.search.trim() + "\u201d" : "") +
+          (search && labView.since !== "all" ? " in " : "") +
+          (labView.since !== "all" ? "the selected dates" : "") +
+          ". Your record has " + plural(all.length, "lab test") + ".", "empty");
+        var clear = document.createElement("button");
+        clear.type = "button";
+        clear.className = "link-button";
+        clear.id = "clear-lab-filters";
+        clear.textContent = "Clear search and dates";
+        none.appendChild(document.createTextNode(" "));
+        none.appendChild(clear);
+        box.appendChild(none);
+        return;
+      }
+      box.appendChild(resultTable(visible, "Lab test", "Latest result of each lab test, newest first. Tick a result to share it."));
+      if (matches.length > LAB_PAGE) {
+        var more = document.createElement("button");
+        more.type = "button";
+        more.className = "secondary show-more";
+        more.id = "labs-show-all";
+        more.setAttribute("aria-expanded", labView.showAll ? "true" : "false");
+        more.textContent = labView.showAll ? "Show fewer" : "Show all " + matches.length;
+        box.appendChild(more);
+      }
+    }
+
+    // A table of latest readings with a share checkbox and a "See trend" link.
+    function resultTable(rows, firstColumn, captionText) {
+      var table = document.createElement("table");
+      table.className = "results";
+      var caption = document.createElement("caption");
+      caption.textContent = captionText;
+      table.appendChild(caption);
+      var thead = document.createElement("thead");
+      var hr = document.createElement("tr");
+      [firstColumn, "Result", "Date", "Over time"].forEach(function (text) {
+        var th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = text;
+        hr.appendChild(th);
+      });
+      thead.appendChild(hr);
+      table.appendChild(thead);
+      var tbody = document.createElement("tbody");
+      rows.forEach(function (row) {
+        var tr = document.createElement("tr");
+        var th = document.createElement("th");
+        th.scope = "row";
+        var label = document.createElement("label");
+        var box = document.createElement("input");
+        box.type = "checkbox";
+        box.dataset.key = row.key;
+        box.checked = isShared(row);
+        label.appendChild(box);
+        label.appendChild(textSpan("Share: ", "visually-hidden"));
+        label.appendChild(document.createTextNode(row.name));
+        th.appendChild(label);
+        tr.appendChild(th);
+        var value = document.createElement("td");
+        value.dataset.date = row.date;
+        value.appendChild(textSpan(row.value, "value"));
+        tr.appendChild(value);
+        var date = document.createElement("td");
+        date.textContent = row.date;
+        tr.appendChild(date);
+        var trend = document.createElement("td");
+        if (row.readings > 1) {
+          var link = document.createElement("button");
+          link.type = "button";
+          link.className = "link-button";
+          link.dataset.trendKey = row.chartKey;
+          link.textContent = "See trend";
+          link.setAttribute("aria-label", "See trend for " + row.name + " (" + plural(row.readings, "reading") + ")");
+          trend.appendChild(link);
+        } else {
+          trend.appendChild(textSpan("1 reading", "muted small"));
+        }
+        tr.appendChild(trend);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      return table;
+    }
+
+    document.getElementById("lab-search").addEventListener("input", function (event) {
+      labView.search = event.target.value;
+      renderLabs();
+    });
+    document.getElementById("lab-since").addEventListener("change", function (event) {
+      labView.since = event.target.value;
+      renderLabs();
+    });
+    document.getElementById("labs-body").addEventListener("click", function (event) {
+      if (event.target.id === "labs-show-all") {
+        labView.showAll = !labView.showAll;
+        renderLabs();
+        document.getElementById("labs-show-all").focus();
+      } else if (event.target.id === "clear-lab-filters") {
+        labView.search = "";
+        labView.since = "all";
+        document.getElementById("lab-search").value = "";
+        document.getElementById("lab-since").value = "all";
+        renderLabs();
+        document.getElementById("lab-search").focus();
+      }
+    });
+    // "See trend": adds the test's chart to Trends (if it is not there yet)
+    // and opens that tab at the chart.
+    document.getElementById("record").addEventListener("click", function (event) {
+      var link = event.target.closest("[data-trend-key]");
+      if (!link) return;
+      var key = link.dataset.trendKey;
+      var shown = shownChartKeys();
+      if (shown.indexOf(key) === -1) setShownCharts([key].concat(shown));
+      selectTab("trends", false);
+      var heading = document.getElementById(chartId(key) + "-title");
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus();
+        heading.scrollIntoView({ block: "start" });
+      }
+    });
 
     // ================================================================
     // Last visit
@@ -1351,8 +1417,7 @@
       ["allergies", "medications", "conditions", "immunizations"].forEach(function (name) {
         if (data[name].state !== "loading") renderSection(name);
       });
-      if (data.keyResults.items.length) showResults(data.keyResults.items);
-      document.querySelectorAll("#sec-other-results input[data-key]").forEach(function (box) { box.checked = false; });
+      if (data.results.state === "ok") renderResults();
       document.getElementById("save-status").textContent = "Cleared. Your choices are back to the defaults.";
       renderTrends();
       choicesChanged();
@@ -1413,17 +1478,7 @@
     // "More results" rows.
     function sectionItems(name) {
       if (name === "results") {
-        var parts = [data.keyResults, data.otherResults];
-        var keyIds = {};
-        var keyRows = data.keyResults.items.filter(function (row) { return row.value; });
-        keyRows.forEach(function (row) { row.resources.forEach(function (r) { keyIds[r.id] = true; }); });
-        // Skip a "More results" row when that Observation is already a key result.
-        var others = data.otherResults.items.filter(function (item) { return !keyIds[item.resources[0].id]; });
-        return {
-          items: keyRows.concat(others),
-          loading: parts.some(function (p) { return p.state === "loading"; }),
-          error: parts.some(function (p) { return p.state === "error"; })
-        };
+        return { items: data.results.items, loading: data.results.state === "loading", error: data.results.state === "error" };
       }
       var s = data[name];
       return { items: s.items, loading: s.state === "loading", error: s.state === "error" };
@@ -1716,7 +1771,7 @@
         (patient.gender ? capitalize(patient.gender) : "Gender not recorded") +
         " · Born " + (patient.birthDate ? formatDate(patient.birthDate) : "date not recorded")));
       head.appendChild(textP("Created " + formatDate(composition.date) +
-        " by the patient with SMART Patient App. Synthetic sandbox data.", "muted"));
+        " by the patient with My Health Snapshot. Synthetic sandbox data.", "muted"));
       panel.appendChild(head);
 
       composition.section.forEach(function (section) {
@@ -1899,14 +1954,14 @@
         .then(function (list) {
           list = (list || []).filter(function (r) { return r && r.resourceType === "Observation" && r.status !== "entered-in-error"; });
           trends = { state: "ok", catalog: buildCatalog(list) };
-          data.otherResults = { state: "ok", items: otherResultItems(trends.catalog) };
+          data.results = { state: "ok", items: resultItems(trends.catalog) };
         })
         .catch(function (error) {
           trends = { state: "error", catalog: {}, error: error };
-          data.otherResults = { state: "error", items: [], error: error };
+          data.results = { state: "error", items: [], error: error };
         })
         .then(function () {
-          renderOtherResults();
+          renderResults();
           renderTrends();
         });
     }
@@ -1928,7 +1983,9 @@
           if (!hasNumber(quantity)) return;
           chart.series[index].points.push({ t: t, raw: raw, v: quantity.value, unit: friendlyUnit(quantity.unit || quantity.code), res: o });
         }
-        var category = hasCategory(o, "laboratory") ? "Lab results" : "Vital signs";
+        // Vital signs are the FHIR vital-signs set (plus the pain score);
+        // everything else is a lab result, whatever category the record uses.
+        var category = isVitalSign(o) ? "Vital signs" : "Lab results";
         if (hasCode(o.code, CODES.bpPanel) || hasCode(o.code, CODES.bpPanelAlt)) {
           var bp = entry("group:bp", "Blood pressure", "Vital signs", ["Systolic", "Diastolic"]);
           add(bp, 0, componentQuantity(o, CODES.systolic));
@@ -1964,10 +2021,10 @@
       return catalog;
     }
 
-    function hasCategory(observation, code) {
-      return (observation.category || []).some(function (c) {
-        return (c.coding || []).some(function (coding) { return coding.code === code; });
-      });
+    var VITAL_CODES = ["85353-1", "9279-1", "8867-4", "2708-6", "59408-5", "8310-5", "8302-2", "9843-4",
+      "29463-7", "39156-5", "85354-9", "8480-6", "8462-4", "55284-4", "72514-3"];
+    function isVitalSign(observation) {
+      return VITAL_CODES.some(function (code) { return hasCode(observation.code, code); });
     }
 
     // Sorts readings oldest first, drops exact duplicates, and keeps one unit.
@@ -2578,7 +2635,7 @@
     // UCUM codes are written for computers. Show the common patient-facing spelling.
     function friendlyUnit(unit) {
       if (!unit) return "";
-      var map = { "mm[Hg]": "mmHg", "[in_i]": "in", "[lb_av]": "lb" };
+      var map = { "mm[Hg]": "mmHg", "[in_i]": "in", "[lb_av]": "lb", "Cel": "\u00b0C", "[degF]": "\u00b0F" };
       if (map[unit]) return map[unit];
       // UCUM details: drop {annotations} like "{score}", write 10*6 as 10^6.
       return unit.replace(/\{[^}]*\}/g, "").replace(/10\*(\d+)/g, "10^$1").trim();

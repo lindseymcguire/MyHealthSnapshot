@@ -1,6 +1,8 @@
-# Visit Prep
+# My Health Snapshot
 
-A patient-facing SMART on FHIR app that replaces the intake clipboard. The patient signs in, reviews what their health record already says, chooses what to share, adds notes for the visit, and gives the clinic one QR code or a printed page.
+**Kill the clipboard at your next visit.** A patient-facing SMART on FHIR app that replaces the intake clipboard. The patient signs in, sees their record at a glance, reviews it, chooses what to share, adds notes for the visit, and gives the clinic one QR code or a printed page. A Trends tab charts their results over time.
+
+The app is **read-only**: it never changes the patient's record.
 
 Static HTML and JavaScript on GitHub Pages, connected to the SMART Health IT R4 sandbox (synthetic patients only).
 
@@ -18,7 +20,10 @@ Static HTML and JavaScript on GitHub Pages, connected to the SMART Health IT R4 
 3. On **Authorize App Launch**, click **Approve**.
 4. You return to the app. A successful launch shows:
    - A dashboard headed **Get ready for your next visit**, with **Adolfo Marquardt** (Male, born Aug 2, 1949), **Your last visit** (Dec 20, 2020), and tiles for Allergies 1, Current medications 1, Current conditions 3 and Vaccines 4.
-   - **Review your record**: a shellfish allergy, an inhaler with "Still taking this?", three active conditions, four vaccines, and **Recent results** (height 167.8 cm, blood pressure 122.9/84.2 mmHg, HDL 70.4 mg/dL, LDL 88.7 mg/dL).
+   - A banner saying the app only reads the record and never changes it.
+   - **Review your record**: a shellfish allergy, an inhaler with "Still taking this?", three active conditions and four vaccines.
+   - **Vital signs**: the latest of each, all from Jun 9, 2020 (blood pressure 122.9/84.2 mmHg, BMI 27.4, height 167.8 cm, pain score 1.9, weight 77.2 kg).
+   - **Lab results**: 16 tests, newest first, 10 shown, with a search box and date filter.
    - **Add your notes** and **Share with your clinic** in the right-hand column, with the buttons turned on once everything has loaded.
    - A **Trends** tab with two suggested charts, blood pressure (10 readings, 2011–2020) and LDL/HDL cholesterol (3 readings), plus an **Add a chart** list of his other tests.
 5. To try the workflow:
@@ -28,9 +33,10 @@ Static HTML and JavaScript on GitHub Pages, connected to the SMART Health IT R4 
    4. Scan the QR code, or click **Open the link as the clinic would**.
    5. Open **Trends**. Point to a chart (or Tab to it and use the arrow keys) to read each value, and click **Show as table** for the numbers.
    6. Choose **Body mass index (BMI)** in **Add a chart** and click **Add chart**. Remove a chart, then reload: your list of charts comes back.
+   7. Back in **Visit prep**, type "chol" in **Search lab tests**, then click **See trend** next to a result.
 6. Click **Sign out**. You can also tick the box to clear your notes from the device.
 
-Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on record and 13 active medications.
+Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on record, 13 active medications and 36 lab tests, with readings up to 2025.
 
 ## What the app does and who it's for
 
@@ -41,7 +47,7 @@ Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on rec
 **What the patient does:**
 
 1. **Review** their record, grouped like an intake form.
-2. **Tick** what to share. Current items are ticked by default.
+2. **Tick** what to share. Current items, the latest vital signs and the labs from the latest lab date are ticked by default.
 3. **Confirm** each active medication: still taking, stopped, or not sure.
 4. **Add notes:** the reason for the visit, questions, and anything new or missing from the record, choosing which of them to share.
 5. **Share** through a QR code or a printed page, after previewing exactly what the clinic will see.
@@ -52,13 +58,15 @@ Notes and choices are saved on the device, separately for each patient.
 **Changes from the starter app:** the starter signed in and showed the patient's name. This version adds:
 
 - the review sections, with status badges and share checkboxes;
-- the Recent results table and last visit;
+- Vital signs and Lab results cards (latest of each test, with search, date filter and "See trend"), and last visit;
 - the medication check and patient notes, saved on the device;
 - the visit summary, its preview and print version;
 - the SMART Health Link with a QR code;
 - loading, empty and error states for every section;
 - a dashboard layout in sage and forest green, with at-a-glance tiles, that stacks into one column on phones;
-- a Trends tab of line charts, with suggested charts and an "Add a chart" picker.
+- a Trends tab of line charts, with suggested charts and an "Add a chart" picker;
+- a "read-only" banner and hints at every interactive spot;
+- a "Choose any sandbox patient" link to the fork's `launch/launch.html`, and a sign-out dialog that can clear saved notes.
 
 ## FHIR data the app reads
 
@@ -71,27 +79,25 @@ Every request uses the patient id returned at sign-in (`client.patient.id`) and 
 | MedicationRequest | `MedicationRequest?patient=<id>` | Medications. Active ones are current; the rest are past |
 | Condition | `Condition?patient=<id>` | Conditions. Active ones are current; resolved ones are past |
 | Immunization | `Immunization?patient=<id>` | Vaccines, doses grouped |
-| Observation | `Observation?patient=<id>&code=<LOINC codes>` | Recent results (newest value) |
-| Observation | `Observation?patient=<id>&category=vital-signs,laboratory&_count=200` | Trends charts, the "Add a chart" list, and "More results" (the latest reading of every other test, optional to share) |
+| Observation | `Observation?patient=<id>&category=vital-signs,laboratory&_count=200` (every page) | Vital signs, Lab results, Trends charts and the "Add a chart" list |
 | Encounter | `Encounter?patient=<id>&_sort=-date&_count=1` | Your last visit |
 
-**Recent results codes:**
+**How Observations become results:** readings are grouped by their LOINC code, so any test works without being listed in the code. A few codes get special handling:
 
-| Result | LOINC codes | Notes |
+| Test | LOINC codes | Why |
 | --- | --- | --- |
-| Height | `8302-2` | |
-| Blood pressure | `85354-9`, falling back to `55284-4` | Systolic `8480-6` and diastolic `8462-4` are read from the panel's `component` |
-| HDL | `2085-9` | |
-| LDL | `13457-7`, falling back to `18262-6` | |
+| Blood pressure | panels `85354-9` and `55284-4` (systolic `8480-6`, diastolic `8462-4` in `component`), or separate systolic/diastolic Observations | Two values in one reading |
+| LDL and HDL | LDL `13457-7` or `18262-6`; HDL `2085-9` | LDL uses two codes; LDL and HDL share one chart |
+| Vital signs | the FHIR vital-signs codes (height, weight, BMI, blood pressure, heart rate, breathing rate, temperature, oxygen saturation, head circumference) plus the pain score `72514-3` | Decides the Vital signs card. Everything else is a lab result, whatever category the record uses |
 
-The newest value by date is shown. The fallback codes are what most sandbox patients use.
+About 20 common tests also get a plain name (for example "Weight" instead of "Body Weight"); others use the name in the record.
 
 **How the resources fit together:**
 
 - Each resource points to the patient, which is why every search filters by `patient=<id>`.
 - The shared summary is a FHIR `Bundle` of type `document`. Its `Composition` has one section per category, and each section references the resources the patient ticked.
 
-The code is in `index.html`: `loadSection`, `loadResults`, `loadOtherResults`, `loadLastVisit` and `buildVisitBundle`.
+The code is in `index.html`: `loadSection`, `loadTrends` (with `buildCatalog` and `resultItems`), `loadLastVisit` and `buildVisitBundle`.
 
 ## How sign-in works (SMART on FHIR)
 
@@ -130,8 +136,10 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
 
   Missing values show "Not recorded".
 - **The at-a-glance tiles never show "0".** They say "None listed" or "Unavailable" instead.
+- **Read-only, said plainly:** a banner at the top of Visit prep says the app only reads the record and never changes it. Hints say the same where the patient interacts: "Still taking this?" answers don't change the prescription list, and "I have no allergies" is shared as something the patient said, not as part of the record.
 - **Patient notes and medication answers are labelled patient-reported,** kept separate from the record.
 - **Notes are shared only if the patient chooses.** Each note box has its own "Share with my clinic" tick (ticked by default), so a patient can share their questions but keep another note private. The page says plainly that notes are not added to the medical record: the app has read-only scopes and cannot change it.
+- **Vital signs and Lab results:** one row per test with its latest reading. Labs are newest first, 10 at a time, with a search box and a date filter (all dates, last year, last 5 years). A filter that hides everything says so, with a button to clear it; ticked results stay shared even when hidden. Each row with more than one reading has **See trend**, which opens its chart.
 - **Trends charts:**
   - Every numeric lab and vital sign is grouped by LOINC code into a test the patient can chart. Blood pressure (systolic and diastolic) and cholesterol (LDL and HDL) are each one chart.
   - Suggested charts: blood pressure, weight, LDL/HDL cholesterol and A1c. A suggestion is shown only if it has at least two readings that differ, so a flat line like an adult's height isn't shown by default.
@@ -143,7 +151,7 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
 - **The preview is drawn from the exact summary that is shared.**
 - **Limits of what's shown:**
   - Results are shown without interpretation.
-  - Sandbox data mostly ends around 2019–2021.
+  - Sandbox dates vary: some patients' data ends around 2020, so the "Last year" filter can show nothing (the page says so).
   - Some sandbox "conditions" are social findings.
   - Last visit is shown but not shared.
 
@@ -160,7 +168,8 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
   - **Saved notes:** stored unencrypted in this browser's `localStorage`, readable by any site under `lindseymcguire.github.io`. Never written to the medical record: the app only has read scopes, and the page tells the patient so.
   - **Health links:** they use a public demo server with no passcode or expiry, and they can't be revoked.
   - **Search limits:** up to 500 items per resource type are loaded (labs and vital signs: every page).
-  - **More results:** sharing one of these sends that test's latest reading, not its full history.
+  - **Results:** sharing a test sends its latest reading, not its full history.
+  - **Large records:** every lab and vital sign is loaded at once. Fine for the sandbox; a real record with years of results would need a date limit or "load older results".
 
 ## Killing the clipboard (SMART Health Link)
 
@@ -195,5 +204,5 @@ This is the app's Kill the Clipboard feature ([CMS initiative](https://www.cms.g
 | --- | --- |
 | `launch.html` | Starts sign-in with `FHIR.oauth2.authorize()`. |
 | `launch/launch.html` | Optional: pick any sandbox patient first, then sign in. |
-| `index.html` | The app: `FHIR.oauth2.ready()`, data loading, review, notes, summary, health link and Trends charts (`renderTrends`). |
+| `index.html` | The app: `FHIR.oauth2.ready()`, data loading, review (including Vital signs and Lab results), notes, summary, health link and Trends charts. |
 | `health.html` | Hosting check. |
