@@ -32,6 +32,7 @@
       --shadow: 0 1px 2px rgba(22, 41, 20, 0.06), 0 2px 8px rgba(22, 41, 20, 0.05);
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -156,7 +157,7 @@
     .side { display: grid; gap: 1.25rem; }
 
     .review-intro { margin: 0.25rem 0 1rem; }
-    .review-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+    .review-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; align-items: start; }
     @media (min-width: 46rem) { .review-grid { grid-template-columns: 1fr 1fr; } }
     .review-grid .wide { grid-column: 1 / -1; }
     .review-grid .card { scroll-margin-top: 1rem; }
@@ -277,13 +278,28 @@
 
     /* ---------- Trends tab ---------- */
     .trend-intro { margin: 0 0 1rem; max-width: 60rem; }
-    .picker { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.25rem; }
-    .picker-field { flex: 1 1 26rem; min-width: 0; }
-    .picker label { display: block; font-weight: 700; color: var(--forest); }
-    .picker .hint { display: block; color: var(--muted); font-size: 0.875rem; }
-    .picker-row { display: flex; gap: 0.5rem; margin-top: 0.4rem; }
-    .picker select {
-      font: inherit; flex: 1; min-width: 0; min-height: 2.75rem; padding: 0.4rem 0.6rem;
+    .picker { margin-bottom: 1.25rem; }
+    .picker h3 { margin-bottom: 0.2rem; }
+    .picker .hint { color: var(--muted); font-size: 0.9rem; margin: 0 0 0.6rem; }
+    .picker input[type=search] {
+      font: inherit; width: 100%; min-height: 2.75rem; padding: 0.45rem 0.7rem;
+      border: 1px solid #8a9a8f; border-radius: 8px; background: #fff; color: var(--text);
+    }
+    #chart-search-status { margin: 0.4rem 0 0.2rem; min-height: 1.2em; }
+    ul.chart-options { list-style: none; margin: 0.25rem 0 0.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    ul.chart-options button {
+      min-height: 2.5rem; padding: 0.35rem 0.8rem; border-radius: 999px; font-weight: 600;
+      background: #fff; color: var(--accent); border: 1px solid var(--accent);
+    }
+    ul.chart-options button:hover { background: var(--sage-soft); color: var(--accent-dark); }
+    ul.chart-options .count { font-weight: 400; color: var(--muted); }
+    .quick-label { margin: 0.5rem 0 0; font-size: 0.95rem; }
+    .chart-share, .readings-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0 0 0.6rem; }
+    .chart-share label { font-weight: 600; font-size: 0.9rem; }
+    .readings-choice { margin: 0.35rem 0 0 1.7rem; }
+    .readings-choice label { font-weight: 500; font-size: 0.85rem; color: var(--muted); }
+    .chart-share select, .readings-choice select {
+      font: inherit; font-size: 0.9rem; min-height: 2.25rem; padding: 0.2rem 0.5rem;
       border: 1px solid #8a9a8f; border-radius: 8px; background: #fff; color: var(--text);
     }
     .remove-chart { margin-left: auto; font-size: 0.9rem; min-height: 1.5rem; }
@@ -450,6 +466,14 @@
                   <div id="sec-allergies"><p class="status">Loading…</p></div>
                 </section>
 
+                <section class="card" id="card-immunizations" aria-labelledby="immunizations-heading">
+                  <div class="card-head">
+                    <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4M17 7l3-3M19 9 8.7 19.3a2.4 2.4 0 0 1-3.4 0l-.6-.6a2.4 2.4 0 0 1 0-3.4L15 5M9 11l4 4M5 19l-3 3M14 4l6 6"/></svg></span>
+                    <h3 id="immunizations-heading">Vaccines</h3>
+                  </div>
+                  <div id="sec-immunizations"><p class="status">Loading…</p></div>
+                </section>
+
                 <section class="card" id="card-medications" aria-labelledby="medications-heading">
                   <div class="card-head">
                     <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="m8.5 8.5 7 7"/></svg></span>
@@ -464,14 +488,6 @@
                     <h3 id="conditions-heading">Conditions</h3>
                   </div>
                   <div id="sec-conditions"><p class="status">Loading…</p></div>
-                </section>
-
-                <section class="card" id="card-immunizations" aria-labelledby="immunizations-heading">
-                  <div class="card-head">
-                    <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4M17 7l3-3M19 9 8.7 19.3a2.4 2.4 0 0 1-3.4 0l-.6-.6a2.4 2.4 0 0 1 0-3.4L15 5M9 11l4 4M5 19l-3 3M14 4l6 6"/></svg></span>
-                    <h3 id="immunizations-heading">Vaccines</h3>
-                  </div>
-                  <div id="sec-immunizations"><p class="status">Loading…</p></div>
                 </section>
 
                 <section class="card wide" id="card-vitals" aria-labelledby="vitals-heading">
@@ -585,21 +601,23 @@
 
         <!-- Tab 2: trends -->
         <section id="panel-trends" role="tabpanel" aria-labelledby="tab-trends" tabindex="0" hidden>
-          <p class="trend-intro">See how your results have changed over time. We start with a few common ones; add any other test from your record, or remove a chart you don't need. Point to or tap a chart, or focus it and use the arrow keys, to read each value. These charts show what was recorded; they do not say whether a value is healthy. Ask your doctor what your numbers mean for you.</p>
+          <p class="trend-intro">See how your results have changed over time. Point to or tap a chart, or focus it and use the arrow keys, to read each value. These charts show what was recorded; they do not say whether a value is healthy. Ask your doctor what your numbers mean for you.</p>
           <div id="trends-status" class="status" role="status">Loading your results…</div>
           <div id="trends-error" class="error" role="alert" hidden></div>
           <div id="trends-body" hidden>
-            <form class="card picker" id="chart-picker-form">
-              <div class="picker-field">
-                <label for="chart-picker">Add a chart</label>
-                <span class="hint" id="chart-picker-hint">Every lab result and vital sign in your record that has a number.</span>
-                <div class="picker-row">
-                  <select id="chart-picker" aria-describedby="chart-picker-hint"></select>
-                  <button type="submit" id="add-chart">Add chart</button>
-                </div>
+            <section class="card picker" aria-labelledby="picker-heading">
+              <h3 id="picker-heading">Chart any of your results</h3>
+              <p class="hint" id="chart-search-hint">Search for any lab result or vital sign in your record that has a number, then add it to see how it has changed.</p>
+              <label for="chart-search" class="visually-hidden">Search your tests</label>
+              <input type="search" id="chart-search" placeholder="Search your tests, for example: weight or cholesterol" autocomplete="off" aria-describedby="chart-search-hint" aria-controls="chart-matches">
+              <p id="chart-search-status" class="muted small" role="status"></p>
+              <ul class="chart-options" id="chart-matches" hidden></ul>
+              <div id="chart-quick">
+                <p class="quick-label"><strong>Quick picks:</strong> your tests with the most readings</p>
+                <ul class="chart-options" id="chart-quick-list"></ul>
               </div>
-              <button type="button" class="link-button" id="reset-charts" hidden>Go back to the suggested charts</button>
-            </form>
+              <button type="button" class="link-button" id="remove-all-charts" hidden>Remove all charts</button>
+            </section>
             <div class="chart-grid" id="chart-grid"></div>
           </div>
         </section>
@@ -1101,8 +1119,17 @@
           var sys = chart.series[0].points, dia = chart.series[1].points;
           var s = sys[sys.length - 1], d = dia[dia.length - 1];
           if (s && d && s.t === d.t) {
-            rows.push(resultRow(chart, key, "Blood pressure", trimNumber(s.v) + "/" + trimNumber(d.v) + unit, s,
-              s.res === d.res ? [s.res] : [s.res, d.res]));
+            var byTime = {};
+            sys.forEach(function (p) { byTime[p.t] = { s: p }; });
+            dia.forEach(function (p) { if (byTime[p.t]) byTime[p.t].d = p; });
+            var history = Object.keys(byTime).map(Number).filter(function (t) { return byTime[t].d; })
+              .sort(function (x, y) { return y - x; })
+              .map(function (t) {
+                var pair = byTime[t];
+                return { t: t, raw: pair.s.raw, value: trimNumber(pair.s.v) + "/" + trimNumber(pair.d.v) + unit,
+                  resources: pair.s.res === pair.d.res ? [pair.s.res] : [pair.s.res, pair.d.res] };
+              });
+            rows.push(resultRow(chart, key, "Blood pressure", history));
             return;
           }
         }
@@ -1112,9 +1139,10 @@
           var name = chart.series.length > 1
             ? (key === "group:cholesterol" ? series.name + " cholesterol" : chart.title + " (" + series.name.toLowerCase() + ")")
             : chart.title;
-          var newest = points[points.length - 1];
-          rows.push(resultRow(chart, key + (chart.series.length > 1 ? ":" + i : ""), name,
-            trimNumber(newest.v) + unit, newest, [newest.res]));
+          var history = points.slice().reverse().map(function (p) {
+            return { t: p.t, raw: p.raw, value: trimNumber(p.v) + unit, resources: [p.res] };
+          });
+          rows.push(resultRow(chart, key + (chart.series.length > 1 ? ":" + i : ""), name, history));
         });
       });
       // Labs from the most recent lab date are ticked by default.
@@ -1124,13 +1152,18 @@
       return rows.sort(function (a, b) { return b.t - a.t || a.name.localeCompare(b.name); });
     }
 
-    function resultRow(chart, key, name, value, point, resources) {
+    // history: every reading of this test, newest first, each with its
+    // Observation(s). The row shows history[0]; "Readings to share" decides
+    // how many of the rest go into the shared summary.
+    function resultRow(chart, key, name, history) {
+      var point = history[0];
       return {
         key: "latest:" + key,
         chartKey: chart.key,
-        readings: chart.times.length,
+        readings: history.length,
+        history: history,
         name: name,
-        value: value,
+        value: point.value,
         label: name,                          // the shared summary reads
         detail: "",                           // "label: value (date)"
         date: formatDate(point.raw),
@@ -1139,8 +1172,51 @@
         category: chart.category,
         badges: [],
         current: true,
-        resources: resources
+        resources: point.resources
       };
+    }
+
+    // ---- How many readings of a test are shared ----
+    // prefs.readings[rowKey] is "1" (latest only, the default), "3", "5",
+    // "10", "25" or "all". Only the counts smaller than the number of
+    // readings are offered.
+    function readingChoices(total) {
+      var choices = [{ value: "1", text: "Latest only" }];
+      [3, 5, 10, 25].forEach(function (k) { if (k < total) choices.push({ value: String(k), text: "Last " + k }); });
+      if (total > 1) choices.push({ value: "all", text: "All " + total });
+      return choices;
+    }
+    function readingsValue(row) {
+      var v = prefs.readings[row.key] || "1";
+      if (v !== "all" && Number(v) >= row.history.length) v = row.history.length > 1 ? "all" : "1";
+      return v;
+    }
+    function sharedCount(row) {
+      if (!isShared(row)) return 0;
+      var v = readingsValue(row);
+      return v === "all" ? row.history.length : Math.min(Number(v) || 1, row.history.length);
+    }
+    // The Observations an item puts in the shared summary.
+    function sharedResources(item) {
+      if (!item.history) return item.resources;
+      var out = [];
+      item.history.slice(0, sharedCount(item)).forEach(function (h) {
+        h.resources.forEach(function (r) { if (out.indexOf(r) === -1) out.push(r); });
+      });
+      return out;
+    }
+    function readingsSelect(choices, value, id) {
+      var select = document.createElement("select");
+      select.id = id;
+      choices.forEach(function (c) {
+        var option = document.createElement("option");
+        option.value = c.value;
+        option.textContent = c.text;
+        if (c.disabled) option.disabled = true;
+        select.appendChild(option);
+      });
+      select.value = value;
+      return select;
     }
 
     function renderResults() {
@@ -1168,7 +1244,7 @@
         box.appendChild(textP("No vital signs are listed in your record. That does not mean you have none.", "empty"));
         return;
       }
-      box.appendChild(resultTable(rows, "Vital sign", "Latest reading of each vital sign. Tick a reading to share it."));
+      box.appendChild(resultTable(rows, "Vital sign", "Latest reading of each vital sign. Ticking shares the latest reading; use \u201cReadings to share\u201d to include earlier ones."));
     }
 
     function renderLabs() {
@@ -1211,7 +1287,7 @@
         box.appendChild(none);
         return;
       }
-      box.appendChild(resultTable(visible, "Lab test", "Latest result of each lab test, newest first. Tick a result to share it."));
+      box.appendChild(resultTable(visible, "Lab test", "Latest result of each lab test, newest first. Ticking shares the latest result; use \u201cReadings to share\u201d to include earlier ones."));
       if (matches.length > LAB_PAGE) {
         var more = document.createElement("button");
         more.type = "button";
@@ -1232,7 +1308,7 @@
       table.appendChild(caption);
       var thead = document.createElement("thead");
       var hr = document.createElement("tr");
-      [firstColumn, "Result", "Date", "Over time"].forEach(function (text) {
+      [firstColumn, "Latest", "Date", "Over time"].forEach(function (text) {
         var th = document.createElement("th");
         th.scope = "col";
         th.textContent = text;
@@ -1254,6 +1330,22 @@
         label.appendChild(textSpan("Share: ", "visually-hidden"));
         label.appendChild(document.createTextNode(row.name));
         th.appendChild(label);
+        if (row.history.length > 1) {
+          var choice = document.createElement("div");
+          choice.className = "readings-choice";
+          choice.dataset.readingsFor = row.key;
+          choice.hidden = !isShared(row);
+          var id = "readings-" + hash(row.key);
+          var choiceLabel = document.createElement("label");
+          choiceLabel.htmlFor = id;
+          choiceLabel.textContent = "Readings to share";
+          var select = readingsSelect(readingChoices(row.history.length), readingsValue(row), id);
+          select.dataset.readingsKey = row.key;
+          select.setAttribute("aria-label", "Readings of " + row.name + " to share");
+          choice.appendChild(choiceLabel);
+          choice.appendChild(select);
+          th.appendChild(choice);
+        }
         tr.appendChild(th);
         var value = document.createElement("td");
         value.dataset.date = row.date;
@@ -1382,12 +1474,19 @@
       var target = event.target;
       if (target.dataset.key) {
         prefs.selected[target.dataset.key] = target.checked;
+        document.querySelectorAll("[data-readings-for]").forEach(function (div) {
+          if (div.dataset.readingsFor === target.dataset.key) div.hidden = !target.checked;
+        });
       } else if (target.dataset.medKey) {
         prefs.medAnswers[target.dataset.medKey] = target.value;
       } else if (target.id === "no-allergies") {
         prefs.noAllergies = target.checked;
       } else if (target.dataset.shareNote) {
         prefs.shareNotes[target.dataset.shareNote] = target.checked;
+      } else if (target.dataset.readingsKey) {
+        prefs.readings[target.dataset.readingsKey] = target.value;
+      } else if (target.dataset.chartShare) {
+        setChartShare(target.dataset.chartShare, target.value);
       } else {
         return;
       }
@@ -1455,7 +1554,13 @@
         else if (info.error && !info.items.length) text = "unavailable";
         else if (!info.items.length) {
           text = (name === "allergies" && prefs.noAllergies) ? "you said you have none" : "none listed in your record";
-        } else text = chosen + " of " + info.items.length;
+        } else {
+          text = chosen + " of " + info.items.length;
+          if (name === "results") {
+            var withPast = info.items.filter(function (item) { return sharedCount(item) > 1; }).length;
+            if (withPast) text += ", " + withPast + " with past readings";
+          }
+        }
         ul.appendChild(countRow(SECTIONS[name].label, text));
       });
       var written = ["reason", "questions", "changes"].filter(function (f) { return (prefs.notes[f] || "").trim(); });
@@ -1501,7 +1606,7 @@
 
     function emptyPrefs() {
       return { version: 1, selected: {}, medAnswers: {}, noAllergies: false, notes: { reason: "", questions: "", changes: "" },
-        shareNotes: { reason: true, questions: true, changes: true }, charts: null };
+        shareNotes: { reason: true, questions: true, changes: true }, readings: {}, charts: null };
     }
 
     function loadPrefs() {
@@ -1515,6 +1620,7 @@
             noAllergies: !!saved.noAllergies,
             notes: Object.assign(emptyPrefs().notes, saved.notes || {}),
             shareNotes: Object.assign(emptyPrefs().shareNotes, saved.shareNotes || {}),
+            readings: saved.readings || {},
             charts: Array.isArray(saved.charts) ? saved.charts : null,
             updatedAt: saved.updatedAt
           };
@@ -1625,7 +1731,7 @@
         if (chosen.length) {
           var refs = [];
           chosen.forEach(function (item) {
-            item.resources.forEach(function (r) { refs.push({ reference: addEntry(r) }); });
+            sharedResources(item).forEach(function (r) { refs.push({ reference: addEntry(r) }); });
             lines.push(itemLine(item));
           });
           section.entry = refs;
@@ -1691,6 +1797,13 @@
       if (extra.length) text += " (" + extra.join("; ") + ")";
       var answer = prefs.medAnswers[item.key];
       if (item.askStillTaking && answer) text += ". Patient says: " + ANSWERS[answer] + ".";
+      if (item.history) {
+        var earlier = item.history.slice(1, sharedCount(item));
+        if (earlier.length) {
+          text += ". Earlier readings shared by the patient (" + earlier.length + "): " +
+            earlier.map(function (h) { return h.value + " (" + formatDate(h.raw) + ")"; }).join("; ");
+        }
+      }
       return text;
     }
 
@@ -1926,11 +2039,10 @@
     //   Blood pressure: panels 85354-9 / 55284-4 (systolic 8480-6 and
     //     diastolic 8462-4 read from component[]), or separate Observations.
     //   Cholesterol: LDL (13457-7 or 18262-6) with HDL (2085-9).
-    // A few suggested charts are shown first; the patient can add any other
-    // test, or remove one. Their list is saved on this device.
+    // Trends starts empty; the patient adds any test, or removes one. Their
+    // list is saved on this device.
     var SERIES_COLORS = ["#1d7a45", "#7a4fb5"];
     var SVG_NS = "http://www.w3.org/2000/svg";
-    var SUGGESTED_CHARTS = ["group:bp", "loinc:29463-7", "group:cholesterol", "loinc:4548-4"];
     // Short, familiar names for common tests. Anything else uses the record's name.
     var FRIENDLY_NAMES = {
       "29463-7": "Weight", "39156-5": "Body mass index (BMI)", "8302-2": "Height",
@@ -2048,15 +2160,11 @@
       return chart;
     }
 
-    // Which charts to show: the patient's saved list, or else the suggested
-    // charts that have at least two readings and whose values change (a flat
-    // line, like an adult's height, adds nothing as a default).
+    // Which charts to show: the patient's own list, saved on this device.
+    // Trends starts empty; nothing is chosen for the patient.
     function shownChartKeys() {
       var catalog = trends.catalog;
-      if (Array.isArray(prefs.charts)) return prefs.charts.filter(function (key) { return catalog[key]; });
-      return SUGGESTED_CHARTS.filter(function (key) {
-        return catalog[key] && catalog[key].times.length >= 2 && !isFlat(catalog[key]);
-      });
+      return (prefs.charts || []).filter(function (key) { return catalog[key]; });
     }
     function isFlat(chart) {
       return chart.series.every(function (s) {
@@ -2091,7 +2199,7 @@
         return;
       }
       if (!shown.length) {
-        grid.appendChild(textP("No charts selected. Choose a test above to add a chart.", "empty"));
+        grid.appendChild(textP("No charts yet. Search above, or choose a quick pick, to add your first chart.", "empty"));
         return;
       }
       shown.forEach(function (key) {
@@ -2105,60 +2213,75 @@
       });
     }
 
-    // "Add a chart": a list of every chartable test, grouped by category,
-    // with how many readings each has. Tests already shown are left out.
+    // The picker: a search box over every chartable test, and three quick
+    // picks (the tests with the most readings, leaving out tests whose
+    // readings are all the same). Tests already charted are left out.
     function renderPicker(shown) {
-      var select = document.getElementById("chart-picker");
-      var previous = select.value;
-      select.textContent = "";
-      var placeholder = document.createElement("option");
-      placeholder.value = "";
-      placeholder.textContent = "Choose a test…";
-      select.appendChild(placeholder);
-      var groups = { "Vital signs": [], "Lab results": [] };
-      Object.keys(trends.catalog).forEach(function (key) {
-        if (shown.indexOf(key) === -1) groups[trends.catalog[key].category].push(trends.catalog[key]);
-      });
-      Object.keys(groups).forEach(function (label) {
-        if (!groups[label].length) return;
-        var group = document.createElement("optgroup");
-        group.label = label;
-        groups[label].sort(function (a, b) { return a.title.localeCompare(b.title); }).forEach(function (chart) {
-          var option = document.createElement("option");
-          option.value = chart.key;
-          var last = chart.times[chart.times.length - 1];
-          option.textContent = chart.title + " (" + plural(chart.times.length, "reading") +
-            ", last " + formatDate(pointAt(chart, last).raw) + ")";
-          group.appendChild(option);
-        });
-        select.appendChild(group);
-      });
-      if (previous && select.querySelector('option[value="' + previous + '"]')) select.value = previous;
-      document.getElementById("add-chart").disabled = select.options.length < 2;
-      document.getElementById("reset-charts").hidden = !Array.isArray(prefs.charts);
+      var catalog = trends.catalog;
+      var available = Object.keys(catalog)
+        .filter(function (key) { return shown.indexOf(key) === -1; })
+        .map(function (key) { return catalog[key]; });
+      var total = Object.keys(catalog).length;
+
+      var query = document.getElementById("chart-search").value.trim().toLowerCase();
+      var matchList = document.getElementById("chart-matches");
+      var status = document.getElementById("chart-search-status");
+      matchList.textContent = "";
+      if (query) {
+        var matches = available.filter(function (c) { return c.title.toLowerCase().indexOf(query) !== -1; })
+          .sort(function (a, b) { return a.title.localeCompare(b.title); });
+        matches.forEach(function (c) { matchList.appendChild(chartOption(c)); });
+        matchList.hidden = !matches.length;
+        status.textContent = matches.length
+          ? plural(matches.length, "test") + " match. Choose one to add its chart."
+          : "No tests match \u201c" + query + "\u201d. You have " + plural(total, "test") + " with numbers.";
+      } else {
+        matchList.hidden = true;
+        status.textContent = "You have " + plural(total, "test") + " you can chart.";
+      }
+
+      var quick = available.filter(function (c) { return c.times.length > 1 && !isFlat(c); })
+        .sort(function (a, b) { return b.times.length - a.times.length || a.title.localeCompare(b.title); })
+        .slice(0, 3);
+      var quickList = document.getElementById("chart-quick-list");
+      quickList.textContent = "";
+      quick.forEach(function (c) { quickList.appendChild(chartOption(c)); });
+      document.getElementById("chart-quick").hidden = !quick.length;
+      document.getElementById("remove-all-charts").hidden = !shown.length;
     }
 
-    document.getElementById("chart-picker-form").addEventListener("submit", function (event) {
-      event.preventDefault();
-      var key = document.getElementById("chart-picker").value;
-      if (!key) {
-        document.getElementById("chart-picker").focus();
-        return;
-      }
-      var keys = shownChartKeys().filter(function (k) { return k !== key; });
-      keys.unshift(key);
-      setShownCharts(keys);
-      document.getElementById("chart-picker").value = "";
-      renderTrends();
-      var heading = document.getElementById(chartId(key) + "-title");
-      heading.tabIndex = -1;
-      heading.focus();
+    function chartOption(chart) {
+      var li = document.createElement("li");
+      var button = document.createElement("button");
+      button.type = "button";
+      button.dataset.addChart = chart.key;
+      button.appendChild(document.createTextNode("+ " + chart.title + " "));
+      button.appendChild(textSpan("\u00b7 " + plural(chart.times.length, "reading"), "count"));
+      li.appendChild(button);
+      return li;
+    }
+
+    document.getElementById("chart-search").addEventListener("input", function () {
+      renderPicker(shownChartKeys());
     });
-    document.getElementById("reset-charts").addEventListener("click", function () {
-      prefs.charts = null;
-      savePrefs();
-      renderTrends();
-      document.getElementById("chart-picker").focus();
+    // Adding keeps focus in the picker (so several charts can be added in a
+    // row) and announces where the chart went.
+    document.querySelector(".picker").addEventListener("click", function (event) {
+      var button = event.target.closest("[data-add-chart]");
+      if (button) {
+        var key = button.dataset.addChart;
+        var fromQuick = !!button.closest("#chart-quick-list");
+        setShownCharts([key].concat(shownChartKeys().filter(function (k) { return k !== key; })));
+        renderTrends();
+        document.getElementById("chart-search-status").textContent =
+          trends.catalog[key].title + " chart added below.";
+        var next = document.querySelector(fromQuick ? "#chart-quick-list button" : "#chart-matches button");
+        (next || document.getElementById("chart-search")).focus();
+      } else if (event.target.id === "remove-all-charts") {
+        setShownCharts([]);
+        renderTrends();
+        document.getElementById("chart-search").focus();
+      }
     });
     document.getElementById("chart-grid").addEventListener("click", function (event) {
       var button = event.target.closest("[data-remove-chart]");
@@ -2166,7 +2289,7 @@
       var key = button.dataset.removeChart;
       setShownCharts(shownChartKeys().filter(function (k) { return k !== key; }));
       renderTrends();
-      document.getElementById("chart-picker").focus();
+      document.getElementById("chart-search").focus();
     });
 
     function drawChartCard(card, chart) {
@@ -2207,6 +2330,36 @@
       latestBox.appendChild(value);
       latestBox.appendChild(textSpan(formatDate(pointAt(chart, newestT).raw), "muted"));
       card.appendChild(latestBox);
+
+      // "Share with my clinic": the same setting as the test's row in Visit prep.
+      var rows = rowsForChart(chart.key);
+      chart.shareBand = null;
+      if (rows.length) {
+        var shareBox = document.createElement("div");
+        shareBox.className = "chart-share";
+        var shareId = chartId(chart.key) + "-share";
+        var shareLabel = document.createElement("label");
+        shareLabel.htmlFor = shareId;
+        shareLabel.textContent = "Share with my clinic";
+        var most = Math.max.apply(null, rows.map(function (r) { return r.history.length; }));
+        var current = chartShareValue(rows);
+        var choices = [{ value: "none", text: "Not shared" }].concat(readingChoices(most));
+        if (current === "mixed") choices.push({ value: "mixed", text: "Different for each line", disabled: true });
+        var shareSelect = readingsSelect(choices, current, shareId);
+        shareSelect.dataset.chartShare = chart.key;
+        shareBox.appendChild(shareLabel);
+        shareBox.appendChild(shareSelect);
+        card.appendChild(shareBox);
+
+        var shared = rows.filter(function (r) { return sharedCount(r) > 0; });
+        if (shared.length) {
+          var from = Math.min.apply(null, shared.map(function (r) { return r.history[sharedCount(r) - 1].t; }));
+          var label = current === "1" ? "Shared: latest"
+            : current === "all" ? "Shared: all readings"
+            : current === "mixed" ? "Shared" : "Shared: last " + current;
+          chart.shareBand = { from: from, to: newestT, label: label };
+        }
+      }
 
       if (chart.series.length > 1) {
         var legend = document.createElement("ul");
@@ -2269,6 +2422,25 @@
       });
       card.appendChild(toggle);
       card.appendChild(scroll);
+    }
+
+    function rowsForChart(key) {
+      return data.results.items.filter(function (r) { return r.chartKey === key; });
+    }
+    // "none", a readings value shared by every line, or "mixed".
+    function chartShareValue(rows) {
+      var values = rows.map(function (r) { return isShared(r) ? readingsValue(r) : "none"; });
+      return values.every(function (v) { return v === values[0]; }) ? values[0] : "mixed";
+    }
+    function setChartShare(key, value) {
+      rowsForChart(key).forEach(function (row) {
+        prefs.selected[row.key] = value !== "none";
+        if (value !== "none") prefs.readings[row.key] = value;
+      });
+      renderResults();
+      var card = document.getElementById(chartId(key));
+      drawChartCard(card, trends.catalog[key]);
+      document.getElementById(chartId(key) + "-share").focus();
     }
 
     function allTimes(chart) {
@@ -2345,7 +2517,7 @@
       var width = Math.max(wrap.clientWidth || 0, 280);
       var height = width < 520 ? 220 : 260;
       var endLabels = chart.series.length > 1 && width >= 420;
-      var m = { left: 46, right: endLabels ? 96 : 16, top: 14, bottom: 30 };
+      var m = { left: 46, right: endLabels ? 96 : 16, top: 22, bottom: 30 };
       var plotW = width - m.left - m.right;
       var plotH = height - m.top - m.bottom;
 
@@ -2364,6 +2536,15 @@
 
       var svg = svgEl("svg", { viewBox: "0 0 " + width + " " + height, width: width, height: height, "aria-hidden": "true", focusable: "false" });
       svg.style.font = "12px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+      // The shared period: a light band behind the readings that will be
+      // shared, labelled above the plot.
+      if (chart.shareBand) {
+        var bx1 = Math.max(m.left, sx(chart.shareBand.from) - 7);
+        var bx2 = Math.min(width - m.right + 7, sx(chart.shareBand.to) + 7);
+        svg.appendChild(svgEl("rect", { x: bx1, y: m.top, width: Math.max(bx2 - bx1, 2), height: plotH, fill: "#e6efe9", rx: 4 }));
+        svg.appendChild(svgText(chart.shareBand.label, bx2, m.top - 4, { "text-anchor": "end", fill: "#2d6a43", "font-weight": 600, "font-size": 11 }));
+      }
 
       // Grid and y-axis labels.
       for (var v = y.min; v <= y.max + y.step / 2; v += y.step) {

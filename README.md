@@ -25,15 +25,16 @@ Static HTML and JavaScript on GitHub Pages, connected to the SMART Health IT R4 
    - **Vital signs**: the latest of each, all from Jun 9, 2020 (blood pressure 122.9/84.2 mmHg, BMI 27.4, height 167.8 cm, pain score 1.9, weight 77.2 kg).
    - **Lab results**: 16 tests, newest first, 10 shown, with a search box and date filter.
    - **Add your notes** and **Share with your clinic** in the right-hand column, with the buttons turned on once everything has loaded.
-   - A **Trends** tab with two suggested charts, blood pressure (10 readings, 2011–2020) and LDL/HDL cholesterol (3 readings), plus an **Add a chart** list of his other tests.
+   - A **Trends** tab that starts with no charts: a search box over his 20 chartable tests, and **Quick picks** (his tests with the most readings): Blood pressure, Pain score and LDL and HDL cholesterol.
 5. To try the workflow:
    1. Untick an item, answer "Still taking this?", and type a reason for the visit.
    2. Reload the page. Your notes and choices come back.
    3. Click **Preview what the clinic sees**, then **Create health link**.
    4. Scan the QR code, or click **Open the link as the clinic would**.
-   5. Open **Trends**. Point to a chart (or Tab to it and use the arrow keys) to read each value, and click **Show as table** for the numbers.
-   6. Choose **Body mass index (BMI)** in **Add a chart** and click **Add chart**. Remove a chart, then reload: your list of charts comes back.
-   7. Back in **Visit prep**, type "chol" in **Search lab tests**, then click **See trend** next to a result.
+   5. Open **Trends** and click the **Blood pressure** quick pick. Point to the chart (or Tab to it and use the arrow keys) to read each value, and click **Show as table** for the numbers.
+   6. Type "chol" in the search box and add **LDL and HDL cholesterol**. Reload: your charts come back.
+   7. On the blood pressure chart, set **Share with my clinic** to **Last 5**. A shaded band marks the five shared readings, and the Blood pressure row in **Visit prep** now says **Readings to share: Last 5**.
+   8. In **Visit prep**, type "chol" in **Search lab tests**, then click **See trend** next to a result.
 6. Click **Sign out**. You can also tick the box to clear your notes from the device.
 
 Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on record, 13 active medications and 36 lab tests, with readings up to 2025.
@@ -51,7 +52,7 @@ Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on rec
 3. **Confirm** each active medication: still taking, stopped, or not sure.
 4. **Add notes:** the reason for the visit, questions, and anything new or missing from the record, choosing which of them to share.
 5. **Share** through a QR code or a printed page, after previewing exactly what the clinic will see.
-6. **Look back** at results over time in the Trends tab: a few suggested charts, plus any other lab or vital sign they choose.
+6. **Look back** at results over time in the Trends tab, charting any lab or vital sign they choose, and decide how many past readings of a test to share.
 
 Notes and choices are saved on the device, separately for each patient.
 
@@ -64,7 +65,8 @@ Notes and choices are saved on the device, separately for each patient.
 - the SMART Health Link with a QR code;
 - loading, empty and error states for every section;
 - a dashboard layout in sage and forest green, with at-a-glance tiles, that stacks into one column on phones;
-- a Trends tab of line charts, with suggested charts and an "Add a chart" picker;
+- a Trends tab of line charts, with a search box and quick picks for adding charts;
+- "Readings to share" for each result: latest only, the last 3, 5, 10 or 25, or all readings;
 - a "read-only" banner and hints at every interactive spot;
 - a "Choose any sandbox patient" link to the fork's `launch/launch.html`, and a sign-out dialog that can clear saved notes.
 
@@ -79,7 +81,7 @@ Every request uses the patient id returned at sign-in (`client.patient.id`) and 
 | MedicationRequest | `MedicationRequest?patient=<id>` | Medications. Active ones are current; the rest are past |
 | Condition | `Condition?patient=<id>` | Conditions. Active ones are current; resolved ones are past |
 | Immunization | `Immunization?patient=<id>` | Vaccines, doses grouped |
-| Observation | `Observation?patient=<id>&category=vital-signs,laboratory&_count=200` (every page) | Vital signs, Lab results, Trends charts and the "Add a chart" list |
+| Observation | `Observation?patient=<id>&category=vital-signs,laboratory&_count=200` (every page) | Vital signs, Lab results, and Trends charts and search |
 | Encounter | `Encounter?patient=<id>&_sort=-date&_count=1` | Your last visit |
 
 **How Observations become results:** readings are grouped by their LOINC code, so any test works without being listed in the code. A few codes get special handling:
@@ -139,10 +141,11 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
 - **Read-only, said plainly:** a banner at the top of Visit prep says the app only reads the record and never changes it. Hints say the same where the patient interacts: "Still taking this?" answers don't change the prescription list, and "I have no allergies" is shared as something the patient said, not as part of the record.
 - **Patient notes and medication answers are labelled patient-reported,** kept separate from the record.
 - **Notes are shared only if the patient chooses.** Each note box has its own "Share with my clinic" tick (ticked by default), so a patient can share their questions but keep another note private. The page says plainly that notes are not added to the medical record: the app has read-only scopes and cannot change it.
+- **Readings to share:** ticking a result shares its latest reading. A ticked test with more than one reading also offers **Readings to share**: latest only, the last 3, 5, 10 or 25, or all. The same choice appears on its Trends chart as **Share with my clinic**, where a shaded band shows the shared period. The two controls are linked. The summary lists the latest value and then "Earlier readings shared by the patient", so the clinic knows the patient chose how many.
 - **Vital signs and Lab results:** one row per test with its latest reading. Labs are newest first, 10 at a time, with a search box and a date filter (all dates, last year, last 5 years). A filter that hides everything says so, with a button to clear it; ticked results stay shared even when hidden. Each row with more than one reading has **See trend**, which opens its chart.
 - **Trends charts:**
   - Every numeric lab and vital sign is grouped by LOINC code into a test the patient can chart. Blood pressure (systolic and diastolic) and cholesterol (LDL and HDL) are each one chart.
-  - Suggested charts: blood pressure, weight, LDL/HDL cholesterol and A1c. A suggestion is shown only if it has at least two readings that differ, so a flat line like an adult's height isn't shown by default.
+  - The tab starts with **no charts**, so nothing is chosen for the patient. A search box finds any test, and **Quick picks** offer the three tests with the most readings. Tests whose readings are all the same, like an adult's height, are left out of quick picks.
   - The patient's own list of charts is saved on the device with their notes.
   - one y-axis per chart, so blood pressure and cholesterol each share a single unit;
   - a legend and line-end labels, so the series are not told apart by colour alone (the two colours were also checked for colour-blind readers);
@@ -168,7 +171,7 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
   - **Saved notes:** stored unencrypted in this browser's `localStorage`, readable by any site under `lindseymcguire.github.io`. Never written to the medical record: the app only has read scopes, and the page tells the patient so.
   - **Health links:** they use a public demo server with no passcode or expiry, and they can't be revoked.
   - **Search limits:** up to 500 items per resource type are loaded (labs and vital signs: every page).
-  - **Results:** sharing a test sends its latest reading, not its full history.
+  - **Results:** sharing a test sends its latest reading unless the patient chooses more under "Readings to share".
   - **Large records:** every lab and vital sign is loaded at once. Fine for the sandbox; a real record with years of results would need a date limit or "load older results".
 
 ## Killing the clipboard (SMART Health Link)
@@ -178,7 +181,7 @@ This is the app's Kill the Clipboard feature ([CMS initiative](https://www.cms.g
 **What it shares:**
 
 - the patient's name, gender and birth date;
-- only the ticked allergies, medications, conditions, vaccines and results;
+- only the ticked allergies, medications, conditions, vaccines and results (with any earlier readings the patient chose);
 - the patient's notes and medication answers, labelled patient-reported.
 
 **How it works:**
