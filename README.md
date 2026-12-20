@@ -17,14 +17,16 @@ Static HTML and JavaScript on GitHub Pages, connected to the SMART Health IT R4 
 2. Choose **Mr. Adolfo Marquardt**, leave the password as it is (any value works), and click **Login**.
 3. On **Authorize App Launch**, click **Approve**.
 4. You return to the app. A successful launch shows:
-   - **Visit prep for Adolfo Marquardt**, with **About you** (Male, born Aug 2, 1949) and **Your last visit** (Dec 20, 2020).
+   - A dashboard headed **Get ready for your next visit**, with **Adolfo Marquardt** (Male, born Aug 2, 1949), **Your last visit** (Dec 20, 2020), and tiles for Allergies 1, Current medications 1, Current conditions 3 and Vaccines 4.
    - **Review your record**: a shellfish allergy, an inhaler with "Still taking this?", three active conditions, four vaccines, and **Recent results** (height 167.8 cm, blood pressure 122.9/84.2 mmHg, HDL 70.4 mg/dL, LDL 88.7 mg/dL).
-   - **Add your notes** and **Share with your clinic**, with the buttons turned on once everything has loaded.
+   - **Add your notes** and **Share with your clinic** in the right-hand column, with the buttons turned on once everything has loaded.
+   - A **Trends** tab with line charts: blood pressure (10 readings, 2011–2020), cholesterol (LDL and HDL, 3 readings) and height.
 5. To try the workflow:
    1. Untick an item, answer "Still taking this?", and type a reason for the visit.
    2. Reload the page. Your notes and choices come back.
    3. Click **Preview what the clinic sees**, then **Create health link**.
    4. Scan the QR code, or click **Open the link as the clinic would**.
+   5. Open **Trends**. Point to a chart (or Tab to it and use the arrow keys) to read each value, and click **Show as table** for the numbers.
 6. Click **Sign out**. You can also tick the box to clear your notes from the device.
 
 Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on record and 13 active medications.
@@ -42,6 +44,7 @@ Also try **Mr. Bret Abdul Hayes** from the same list. He has no allergies on rec
 3. **Confirm** each active medication: still taking, stopped, or not sure.
 4. **Add notes:** the reason for the visit, questions, and anything new or missing from the record.
 5. **Share** through a QR code or a printed page, after previewing exactly what the clinic will see.
+6. **Look back** at blood pressure, cholesterol and height over time in the Trends tab.
 
 Notes and choices are saved on the device, separately for each patient.
 
@@ -53,7 +56,8 @@ Notes and choices are saved on the device, separately for each patient.
 - the visit summary, its preview and print version;
 - the SMART Health Link with a QR code;
 - loading, empty and error states for every section;
-- a phone-friendly layout.
+- a dashboard layout in sage and forest green, with at-a-glance tiles, that stacks into one column on phones;
+- a Trends tab of line charts.
 
 ## FHIR data the app reads
 
@@ -66,7 +70,7 @@ Every request uses the patient id returned at sign-in (`client.patient.id`) and 
 | MedicationRequest | `MedicationRequest?patient=<id>` | Medications. Active ones are current; the rest are past |
 | Condition | `Condition?patient=<id>` | Conditions. Active ones are current; resolved ones are past |
 | Immunization | `Immunization?patient=<id>` | Vaccines, doses grouped |
-| Observation | `Observation?patient=<id>&code=<LOINC codes>` | Recent results |
+| Observation | `Observation?patient=<id>&code=<LOINC codes>` | Recent results (newest value) and Trends charts (every value) |
 | Observation | `Observation?patient=<id>&_sort=-date&_count=20` | More results (optional to share) |
 | Encounter | `Encounter?patient=<id>&_sort=-date&_count=1` | Your last visit |
 
@@ -124,7 +128,13 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
   | Patient ticks "I have no allergies" | The tick | No known allergies, labelled patient-reported |
 
   Missing values show "Not recorded".
+- **The at-a-glance tiles never show "0".** They say "None listed" or "Unavailable" instead.
 - **Patient notes and medication answers are labelled patient-reported,** kept separate from the record.
+- **Trends charts:**
+  - one y-axis per chart, so blood pressure and cholesterol each share a single unit;
+  - a legend and line-end labels, so the series are not told apart by colour alone (the two colours were also checked for colour-blind readers);
+  - a tooltip for pointer or keyboard, and a **Show as table** view;
+  - no healthy ranges or judgements. The page tells the patient to ask their doctor.
 - **The preview is drawn from the exact summary that is shared.**
 - **Limits of what's shown:**
   - Results are shown without interpretation.
@@ -179,5 +189,5 @@ This is the app's Kill the Clipboard feature ([CMS initiative](https://www.cms.g
 | --- | --- |
 | `launch.html` | Starts sign-in with `FHIR.oauth2.authorize()`. |
 | `launch/launch.html` | Optional: pick any sandbox patient first, then sign in. |
-| `index.html` | The app: `FHIR.oauth2.ready()`, data loading, review, notes, summary and health link. |
+| `index.html` | The app: `FHIR.oauth2.ready()`, data loading, review, notes, summary, health link and Trends charts (`renderTrends`). |
 | `health.html` | Hosting check. |

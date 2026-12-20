@@ -7,181 +7,336 @@
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
+    /* Colors: a sage and forest-green palette. Every text color below has at
+       least 4.5:1 contrast on the background it sits on. Red and amber are
+       kept for errors and warnings only. */
     :root {
-      --text: #1a1a1a;
-      --muted: #4a4a4a;
-      --line: #d0d4d9;
-      --surface: #f5f7f9;
-      --accent: #0b5cad;
-      --accent-soft: #e8f1fb;
+      --forest: #162914;      /* top bar, headings */
+      --sage: #a3c4b0;        /* highlights on the dark bar */
+      --sage-soft: #e6efe9;   /* tinted panels */
+      --page: #f3f7f4;        /* page background */
+      --card: #ffffff;
+      --text: #1b2a1e;
+      --muted: #4f5d53;
+      --line: #d5e2d9;
+      --accent: #2d6a43;      /* buttons and links (6.4:1 on white) */
+      --accent-dark: #1f4f31;
       --error-bg: #fdf1f1;
       --error-line: #a32020;
       --warn-bg: #fff7e0;
       --warn-line: #8a6100;
+      /* Chart series: checked with a color-vision-deficiency validator. */
+      --series-1: #1d7a45;
+      --series-2: #7a4fb5;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(22, 41, 20, 0.06), 0 2px 8px rgba(22, 41, 20, 0.05);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      font-size: 1.0625rem;
+      font-size: 1rem;
       line-height: 1.5;
       color: var(--text);
-      background: #fff;
+      background: var(--page);
     }
-    .page { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
-    header.page-header {
-      display: flex; flex-wrap: wrap; align-items: baseline;
-      justify-content: space-between; gap: 0.5rem 1rem;
-      border-bottom: 1px solid var(--line); padding-bottom: 0.75rem; margin-bottom: 1.25rem;
-    }
-    h1 { font-size: 1.6rem; line-height: 1.25; margin: 0; }
-    h2 { font-size: 1.35rem; margin: 0 0 0.5rem; }
-    h3 { font-size: 1.1rem; margin: 1.5rem 0 0.4rem; }
+    h1, h2, h3 { color: var(--forest); }
+    h1 { font-size: 1.5rem; line-height: 1.25; margin: 0; }
+    h2 { font-size: 1.25rem; margin: 0 0 0.5rem; }
+    h3 { font-size: 1.05rem; margin: 0 0 0.5rem; }
     a { color: var(--accent); }
-    a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
+    a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible,
+    summary:focus-visible, [tabindex]:focus-visible {
       outline: 3px solid var(--accent); outline-offset: 2px;
     }
     .muted { color: var(--muted); }
     .status { font-style: italic; color: var(--muted); }
+    .small { font-size: 0.9rem; }
     .visually-hidden {
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
     }
-    .card { border: 1px solid var(--line); border-radius: 8px; padding: 1rem; background: var(--surface); }
-    .step { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 2px solid var(--line); }
+
+    /* ---------- Top bar ---------- */
+    .topbar { background: var(--forest); color: #fff; }
+    .topbar-inner {
+      max-width: 82rem; margin: 0 auto; padding: 0.85rem 1.25rem;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.6rem; }
+    .brand-mark {
+      width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--sage);
+      display: grid; place-items: center; flex: none;
+    }
+    .brand-name { font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sage); font-weight: 700; }
+    .topbar h1 { color: #fff; font-size: 1.3rem; }
+    .topbar .link-button { color: #fff; border: 1px solid var(--sage); border-radius: 999px; padding: 0.35rem 0.9rem; text-decoration: none; min-height: 2.25rem; }
+    .topbar .link-button:hover { background: rgba(163, 196, 176, 0.18); }
+    .topbar .link-button:focus-visible { outline-color: var(--sage); }
+
+    .page { max-width: 82rem; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
+
+    /* ---------- Cards ---------- */
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 1.1rem 1.25rem; box-shadow: var(--shadow); min-width: 0;
+    }
+    .card-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
+    .card-head h2, .card-head h3 { margin: 0; }
+    .icon {
+      width: 2rem; height: 2rem; border-radius: 8px; background: var(--sage-soft);
+      display: grid; place-items: center; flex: none; color: var(--accent);
+    }
+    .icon svg { width: 1.15rem; height: 1.15rem; }
     .step-number {
-      display: inline-block; min-width: 1.8rem; height: 1.8rem; line-height: 1.8rem; text-align: center;
-      border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; margin-right: 0.4rem;
+      display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none;
+      border-radius: 50%; background: var(--forest); color: #fff; font-weight: 700; font-size: 0.95rem;
     }
 
-    /* Step overview near the top. */
-    ol.steps { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.5rem; }
-    @media (min-width: 36rem) { ol.steps { grid-template-columns: repeat(3, 1fr); } }
-    ol.steps a { display: block; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; color: var(--text); background: var(--surface); }
-    ol.steps a:hover { border-color: var(--accent); }
-    ol.steps strong { display: block; color: var(--accent); }
+    /* ---------- Signed-out welcome ---------- */
+    .welcome { max-width: 44rem; margin: 2rem auto; }
+    .welcome .card { padding: 1.75rem; }
+    ul.links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1.25rem 0; }
+    ul.links a {
+      display: inline-block; padding: 0.6rem 1rem; border-radius: 8px; border: 1px solid var(--accent);
+      text-decoration: none; font-weight: 600;
+    }
+    ul.links li:first-child a { background: var(--accent); color: #fff; }
 
-    /* Identity and last visit. */
-    .about { display: grid; gap: 1rem; }
-    @media (min-width: 36rem) { .about { grid-template-columns: 1fr 1fr; } }
-    dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 0.9rem; margin: 0; }
+    /* ---------- Overview: identity, last visit, record counts ---------- */
+    .overview { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+    @media (min-width: 46rem) { .overview { grid-template-columns: 1fr 1fr; } }
+    @media (min-width: 72rem) { .overview { grid-template-columns: 1fr 1fr 1.3fr; } }
+    .identity { background: var(--forest); color: #fff; border-color: var(--forest); }
+    .identity h2 { color: #fff; font-size: 1.35rem; margin-bottom: 0.6rem; }
+    .identity .eyebrow { color: var(--sage); }
+    .eyebrow { font-size: 0.78rem; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 700; color: var(--muted); margin: 0 0 0.25rem; }
+    dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.9rem; margin: 0; }
     dl.facts dt { font-weight: 600; }
     dl.facts dd { margin: 0; }
-    .card h3 { margin-top: 0; }
+    .identity dl.facts dt { color: var(--sage); font-weight: 600; }
+
+    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (min-width: 46rem) and (max-width: 71.99rem) { .tiles { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); } }
+    a.tile {
+      display: block; text-decoration: none; color: var(--text);
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 0.75rem 0.9rem; box-shadow: var(--shadow); border-top: 4px solid var(--sage);
+    }
+    a.tile:hover { border-color: var(--accent); border-top-color: var(--accent); }
+    .tile-label { display: block; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    .tile-value { display: block; font-size: 1.6rem; font-weight: 700; color: var(--forest); line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .tile-value.words { font-size: 1rem; font-weight: 600; padding-top: 0.45rem; }
+    .tile-value.problem { color: var(--error-line); }
+
+    /* ---------- Tabs ---------- */
+    .tabs {
+      display: flex; gap: 0.25rem; margin: 1.5rem 0 1rem; border-bottom: 2px solid var(--line);
+    }
+    .tabs [role=tab] {
+      background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px;
+      color: var(--muted); font-weight: 600; padding: 0.6rem 1rem; border-radius: 8px 8px 0 0; min-height: 2.75rem;
+      display: inline-flex; align-items: center; gap: 0.45rem;
+    }
+    .tabs [role=tab]:hover { color: var(--forest); background: var(--sage-soft); }
+    .tabs [role=tab][aria-selected=true] { color: var(--forest); border-bottom-color: var(--accent); background: var(--card); }
+    .tabs svg { width: 1.1rem; height: 1.1rem; }
+
+    /* ---------- Visit prep tab ---------- */
+    ol.steps { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    ol.steps a {
+      display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.85rem 0.4rem 0.4rem;
+      border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--text); background: var(--card);
+    }
+    ol.steps a:hover { border-color: var(--accent); }
+    ol.steps strong { color: var(--forest); }
+
+    .prep-layout { display: grid; gap: 1.25rem; grid-template-columns: 1fr; align-items: start; }
+    @media (min-width: 64rem) { .prep-layout { grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr); } }
+    .side { display: grid; gap: 1.25rem; }
+
+    .review-intro { margin: 0.25rem 0 1rem; }
+    .review-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+    @media (min-width: 46rem) { .review-grid { grid-template-columns: 1fr 1fr; } }
+    .review-grid .wide { grid-column: 1 / -1; }
+    .review-grid .card { scroll-margin-top: 1rem; }
 
     /* Record lists with share checkboxes. */
     ul.record { list-style: none; margin: 0; padding: 0; }
-    ul.record > li { padding: 0.65rem 0; border-bottom: 1px solid var(--line); }
+    ul.record > li { padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
     ul.record > li:last-child { border-bottom: 0; }
     .item-row { display: flex; gap: 0.65rem; align-items: flex-start; }
-    .item-row input[type=checkbox] { width: 1.25rem; height: 1.25rem; margin-top: 0.2rem; flex: none; }
+    .item-row input[type=checkbox] { width: 1.2rem; height: 1.2rem; margin-top: 0.2rem; flex: none; accent-color: var(--accent); }
     .item-name { font-weight: 600; }
-    .item-detail { display: block; color: var(--muted); font-size: 0.95rem; }
+    .item-detail { display: block; color: var(--muted); font-size: 0.9rem; }
     .badge {
-      display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 0.05rem 0.45rem; margin-left: 0.3rem;
-      border: 1px solid var(--muted); border-radius: 999px; color: var(--muted); vertical-align: 0.1rem;
+      display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.5rem; margin-left: 0.3rem;
+      border-radius: 999px; background: var(--sage-soft); color: var(--accent-dark); vertical-align: 0.1rem;
     }
-    .badge.strong { border-color: var(--error-line); color: var(--error-line); }
+    .badge.strong { background: var(--error-bg); color: var(--error-line); border: 1px solid var(--error-line); }
     details.past { margin-top: 0.5rem; }
-    details.past > summary { cursor: pointer; color: var(--accent); padding: 0.4rem 0; }
-    fieldset.med-check { border: 0; margin: 0.4rem 0 0 1.9rem; padding: 0; }
-    fieldset.med-check label { display: inline-flex; align-items: center; gap: 0.3rem; margin: 0.25rem 1rem 0 0; font-size: 0.95rem; }
-    .empty { border: 1px dashed var(--line); border-radius: 8px; padding: 0.75rem 1rem; }
+    details.past > summary { cursor: pointer; color: var(--accent); padding: 0.4rem 0; font-weight: 600; }
+    fieldset.med-check { border: 0; margin: 0.35rem 0 0 1.85rem; padding: 0; }
+    fieldset.med-check label { display: inline-flex; align-items: center; gap: 0.3rem; margin: 0.2rem 0.9rem 0 0; font-size: 0.9rem; }
+    fieldset.med-check input { accent-color: var(--accent); }
+    .empty { border: 1px dashed #9fb5a6; border-radius: 8px; padding: 0.75rem 1rem; background: var(--page); margin: 0; }
     .patient-says { margin-top: 0.6rem; display: flex; gap: 0.6rem; align-items: flex-start; }
-    .patient-says input { width: 1.25rem; height: 1.25rem; margin-top: 0.2rem; flex: none; }
+    .patient-says input { width: 1.2rem; height: 1.2rem; margin-top: 0.2rem; flex: none; accent-color: var(--accent); }
 
     table.results { width: 100%; border-collapse: collapse; }
-    table.results caption { text-align: left; color: var(--muted); padding-bottom: 0.5rem; }
-    table.results th, table.results td { text-align: left; padding: 0.6rem 0.4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-    table.results thead th { font-size: 0.95rem; color: var(--muted); }
+    table.results caption { text-align: left; color: var(--muted); padding-bottom: 0.5rem; font-size: 0.9rem; }
+    table.results th, table.results td { text-align: left; padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    table.results thead th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); background: var(--page); }
     table.results tbody th { font-weight: 600; }
     table.results label { display: flex; gap: 0.5rem; align-items: flex-start; }
-    table.results input { width: 1.2rem; height: 1.2rem; margin-top: 0.2rem; flex: none; }
-    .value { font-weight: 600; font-variant-numeric: tabular-nums; }
+    table.results input { width: 1.2rem; height: 1.2rem; margin-top: 0.2rem; flex: none; accent-color: var(--accent); }
+    .value { font-weight: 700; font-variant-numeric: tabular-nums; }
     .not-recorded { font-style: italic; color: var(--muted); font-weight: normal; }
+    .card-foot { display: flex; justify-content: flex-end; margin-top: 0.6rem; }
 
     /* Notes form. */
-    .field { margin-top: 1rem; }
+    .field { margin-top: 0.9rem; }
     .field label { display: block; font-weight: 600; }
-    .field .hint { display: block; color: var(--muted); font-size: 0.95rem; }
+    .field .hint { display: block; color: var(--muted); font-size: 0.875rem; }
     .field input[type=text], .field textarea {
       font: inherit; width: 100%; margin-top: 0.3rem; padding: 0.5rem 0.6rem;
-      border: 1px solid #8a9099; border-radius: 6px;
+      border: 1px solid #8a9a8f; border-radius: 8px; background: #fff;
     }
-    .field textarea { min-height: 5.5rem; }
-    .save-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 1rem; }
+    .field textarea { min-height: 4.5rem; resize: vertical; }
+    .save-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 1rem; font-size: 0.9rem; }
 
     .error {
-      border: 1px solid var(--error-line); border-left-width: 6px; border-radius: 6px;
+      border: 1px solid var(--error-line); border-left-width: 6px; border-radius: 8px;
       background: var(--error-bg); padding: 0.75rem 1rem; margin: 0.5rem 0;
     }
     .error strong { color: var(--error-line); }
     .notice {
-      border: 1px solid var(--warn-line); border-left-width: 6px; border-radius: 6px;
+      border: 1px solid var(--warn-line); border-left-width: 6px; border-radius: 8px;
       background: var(--warn-bg); padding: 0.75rem 1rem; margin: 0.75rem 0;
     }
 
     button {
-      font: inherit; padding: 0.6rem 1rem; min-height: 2.75rem;
-      border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer;
+      font: inherit; font-weight: 600; padding: 0.55rem 1rem; min-height: 2.75rem;
+      border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer;
     }
+    button:hover:not(:disabled) { background: var(--accent-dark); border-color: var(--accent-dark); }
     button.secondary { background: #fff; color: var(--accent); }
-    button.link-button { background: none; border: 0; color: var(--accent); text-decoration: underline; padding: 0; min-height: 0; }
-    button:disabled { background: #e4e7eb; color: var(--muted); border-color: var(--line); cursor: not-allowed; }
-    .button-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0; }
+    button.secondary:hover:not(:disabled) { background: var(--sage-soft); color: var(--accent-dark); }
+    button.link-button { background: none; border: 0; color: var(--accent); text-decoration: underline; padding: 0; min-height: 0; font-weight: 600; }
+    button.link-button:hover:not(:disabled) { background: none; }
+    button:disabled { background: #e4e9e5; color: var(--muted); border-color: var(--line); cursor: not-allowed; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+    .button-row.stack { flex-direction: column; }
+    .button-row.stack button { width: 100%; }
 
     /* Share step. */
-    ul.share-counts { margin: 0.25rem 0 0; padding-left: 1.2rem; }
-    #preview { margin-top: 1rem; border: 2px solid var(--accent); border-radius: 8px; padding: 1rem; background: #fff; }
+    .share-card { border-top: 4px solid var(--accent); }
+    ul.share-counts { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.2rem; }
+    ul.share-counts li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.2rem 0; border-bottom: 1px dashed var(--line); font-size: 0.95rem; }
+    ul.share-counts li span:last-child { font-weight: 600; text-align: right; }
+    .counts-box { background: var(--page); border-radius: 8px; padding: 0.75rem 0.9rem; margin-top: 0.75rem; }
+    #preview { margin-top: 1rem; border: 2px solid var(--accent); border-radius: 10px; padding: 1rem; background: #fff; }
     #preview h3 { margin-top: 1.1rem; }
-    #preview .preview-head { background: var(--accent-soft); margin: -1rem -1rem 0.75rem; padding: 0.75rem 1rem; border-radius: 6px 6px 0 0; }
+    #preview .preview-head { background: var(--sage-soft); margin: -1rem -1rem 0.75rem; padding: 0.75rem 1rem; border-radius: 8px 8px 0 0; }
     #preview ul { padding-left: 1.2rem; margin: 0.25rem 0; }
     #preview p { margin: 0.25rem 0; }
     #share-output label { display: block; font-weight: 600; margin-top: 1rem; }
-    #share-link { font: inherit; font-size: 0.9rem; width: 100%; min-height: 5rem; margin-top: 0.25rem; }
-    #qr { margin-top: 0.75rem; }
-    #qr img, #qr canvas { max-width: 100%; height: auto; }
+    #share-link { font: inherit; font-size: 0.85rem; width: 100%; min-height: 5rem; margin-top: 0.25rem; border-radius: 8px; border: 1px solid #8a9a8f; padding: 0.4rem; }
+    #qr { margin-top: 0.75rem; background: #fff; padding: 0.5rem; display: inline-block; border-radius: 8px; border: 1px solid var(--line); }
+    #qr img, #qr canvas { max-width: 100%; height: auto; display: block; }
 
-    ul.links { padding-left: 1.2rem; }
-    ul.links li { margin: 0.4rem 0; }
+    /* ---------- Trends tab ---------- */
+    .trend-intro { margin: 0 0 1rem; max-width: 60rem; }
+    .chart-grid { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+    @media (min-width: 64rem) { .chart-grid { grid-template-columns: 1fr 1fr; } .chart-grid .wide { grid-column: 1 / -1; } }
+    .chart-card .latest { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin: 0 0 0.75rem; }
+    .chart-card .latest .value { font-size: 1.35rem; color: var(--forest); }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0 0 0.4rem; padding: 0; list-style: none; font-size: 0.9rem; }
+    .legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .legend .swatch { width: 1.4rem; height: 0; border-top: 2px solid; position: relative; }
+    .legend .swatch::after {
+      content: ""; position: absolute; left: 50%; top: -5px; width: 8px; height: 8px; margin-left: -4px;
+      border-radius: 50%; background: currentColor;
+    }
+    .legend .swatch.dashed { border-top-style: dashed; }
+    .legend .swatch.square::after { border-radius: 1px; }
+    .chart-wrap { position: relative; }
+    .chart-wrap svg { display: block; width: 100%; overflow: visible; }
+    .chart-wrap:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+    .chart-tip {
+      position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line);
+      border-radius: 8px; box-shadow: 0 4px 14px rgba(22, 41, 20, 0.15); padding: 0.45rem 0.65rem;
+      font-size: 0.85rem; min-width: 9rem; z-index: 2; white-space: nowrap;
+    }
+    .chart-tip strong { display: block; color: var(--forest); margin-bottom: 0.15rem; }
+    .chart-tip .row { display: flex; align-items: center; gap: 0.4rem; justify-content: space-between; }
+    .chart-tip .key { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); }
+    .chart-tip .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .chart-tip .row b { font-variant-numeric: tabular-nums; color: var(--text); }
+    .chart-note { font-size: 0.875rem; color: var(--muted); margin: 0.5rem 0 0; }
+    .table-toggle { margin-top: 0.5rem; }
+    table.trend-table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.9rem; }
+    table.trend-table th, table.trend-table td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); }
+    table.trend-table thead th { background: var(--page); color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    table.trend-table td { font-variant-numeric: tabular-nums; }
+    .table-scroll { max-height: 18rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 0.5rem; }
+    .table-scroll table.trend-table { margin-top: 0; }
+    .table-scroll thead th { position: sticky; top: 0; }
 
-    dialog { border: 1px solid var(--line); border-radius: 10px; max-width: 26rem; width: calc(100% - 2rem); padding: 1.25rem; }
-    dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+    dialog { border: 1px solid var(--line); border-radius: var(--radius); max-width: 26rem; width: calc(100% - 2rem); padding: 1.25rem; }
+    dialog::backdrop { background: rgba(22, 41, 20, 0.45); }
     dialog h2 { font-size: 1.2rem; }
 
     .print-only { display: none; }
     /* Printing shows only the visit summary (and the QR code, if it is up to date). */
     @media print {
-      .page-header, #signed-out, #loading, #error, ol.steps, .about, #step-review, #step-notes,
-      #step-share > h2, #step-share > .muted, .no-print, #share-output.stale, dialog { display: none !important; }
+      body { background: #fff; }
+      .topbar, #signed-out, #loading, #error, .overview, .tabs, #panel-trends, ol.steps,
+      #step-review, .review-intro, #step-notes, #step-share > .card-head, .no-print,
+      #share-output.stale, dialog { display: none !important; }
+      #panel-visit { display: block !important; }
       .print-only { display: block; }
       .page { max-width: none; padding: 0; }
-      #step-share { border: 0; margin: 0; padding: 0; }
+      .prep-layout, .side { display: block; position: static; max-height: none; overflow: visible; }
+      .card { border: 0; box-shadow: none; padding: 0; }
       #preview { border: 0; padding: 0; margin: 0; }
-      #qr { break-inside: avoid; }
+      #qr { break-inside: avoid; border: 0; }
     }
   </style>
 </head>
 <body>
-  <div class="page">
-    <header class="page-header">
-      <h1 id="page-title">Visit prep</h1>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#162914" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6M10 2h4v4h-4zM6 6h12v15H6z"/><path d="m9 13 2 2 4-4"/></svg>
+        </span>
+        <div>
+          <span class="brand-name">Visit prep</span>
+          <h1 id="page-title">Skip the clipboard</h1>
+        </div>
+      </div>
       <nav aria-label="Account" id="account-nav" hidden>
         <button type="button" class="link-button" id="sign-out">Sign out</button>
       </nav>
-    </header>
+    </div>
+  </header>
 
+  <div class="page">
     <main>
       <!-- Shown when nobody is signed in. -->
-      <section id="signed-out" aria-labelledby="signed-out-heading">
-        <h2 id="signed-out-heading">Skip the clipboard at your next visit</h2>
-        <p>Sign in as a patient in the SMART sandbox. Review what your health record already says, choose what to share, add your notes, and give your clinic one QR code instead of filling in an intake form.</p>
-        <ul class="links">
-          <li><a href="./launch.html">Sign in</a></li>
-          <li><a href="./launch/launch.html">Choose any sandbox patient, then sign in</a></li>
-          <li><a href="./health.html">Health check</a></li>
-        </ul>
-        <p class="muted">Synthetic sandbox data only. Do not enter real health information.</p>
+      <section id="signed-out" class="welcome" aria-labelledby="signed-out-heading">
+        <div class="card">
+          <p class="eyebrow">SMART on FHIR patient app</p>
+          <h2 id="signed-out-heading">Skip the clipboard at your next visit</h2>
+          <p>Sign in as a patient in the SMART sandbox. Review what your health record already says, choose what to share, add your notes, and give your clinic one QR code instead of filling in an intake form. A Trends tab charts your blood pressure, cholesterol and height over time.</p>
+          <ul class="links">
+            <li><a href="./launch.html">Sign in</a></li>
+            <li><a href="./launch/launch.html">Choose any sandbox patient, then sign in</a></li>
+            <li><a href="./health.html">Health check</a></li>
+          </ul>
+          <p class="muted small">Synthetic sandbox data only. Do not enter real health information.</p>
+        </div>
       </section>
 
       <!-- Shown while sign-in finishes and the Patient is read. -->
@@ -189,116 +344,192 @@
 
       <!-- Shown after sign-in. -->
       <div id="record" hidden>
-        <ol class="steps" aria-label="Steps">
-          <li><a href="#step-review"><strong>1. Review</strong>Check your record and tick what to share</a></li>
-          <li><a href="#step-notes"><strong>2. Add notes</strong>Reason for the visit and your questions</a></li>
-          <li><a href="#step-share"><strong>3. Share</strong>One QR code or a printed page</a></li>
-        </ol>
-
-        <section class="about" aria-label="About you and your last visit">
-          <div class="card">
-            <h3 id="identity-heading">About you</h3>
-            <dl class="facts" aria-labelledby="identity-heading">
-              <dt>Name</dt><dd id="patient-name">—</dd>
+        <section class="overview" aria-label="Overview">
+          <div class="card identity">
+            <p class="eyebrow">About you</p>
+            <h2 id="patient-name">—</h2>
+            <dl class="facts" aria-label="About you">
               <dt>Gender</dt><dd id="patient-gender">—</dd>
               <dt>Birth date</dt><dd id="patient-birth-date">—</dd>
               <dt>Age</dt><dd id="patient-age">—</dd>
             </dl>
           </div>
           <div class="card">
-            <h3 id="visit-heading">Your last visit</h3>
+            <div class="card-head">
+              <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span>
+              <h2 id="visit-heading">Your last visit</h2>
+            </div>
             <div id="last-visit"><p class="status">Loading…</p></div>
           </div>
+          <nav class="tiles" aria-label="Your record at a glance">
+            <a class="tile" href="#card-allergies" data-tab-target="visit"><span class="tile-label">Allergies</span><span class="tile-value words" id="tile-allergies">Loading…</span></a>
+            <a class="tile" href="#card-medications" data-tab-target="visit"><span class="tile-label">Current medications</span><span class="tile-value words" id="tile-medications">Loading…</span></a>
+            <a class="tile" href="#card-conditions" data-tab-target="visit"><span class="tile-label">Current conditions</span><span class="tile-value words" id="tile-conditions">Loading…</span></a>
+            <a class="tile" href="#card-immunizations" data-tab-target="visit"><span class="tile-label">Vaccines</span><span class="tile-value words" id="tile-immunizations">Loading…</span></a>
+          </nav>
         </section>
 
-        <!-- Step 1 -->
-        <section id="step-review" class="step" aria-labelledby="review-heading">
-          <h2 id="review-heading"><span class="step-number" aria-hidden="true">1</span>Review your record</h2>
-          <p>This is what your health record already says. <strong>Ticked items will be shared</strong> with your clinic. Current items are ticked for you; change anything you like.</p>
+        <div class="tabs" role="tablist" aria-label="Views">
+          <button type="button" role="tab" id="tab-visit" aria-controls="panel-visit" aria-selected="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6M10 2h4v4h-4zM6 6h12v15H6z"/><path d="m9 13 2 2 4-4"/></svg>
+            Visit prep
+          </button>
+          <button type="button" role="tab" id="tab-trends" aria-controls="panel-trends" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></svg>
+            Trends
+          </button>
+        </div>
 
-          <h3 id="allergies-heading">Allergies</h3>
-          <div id="sec-allergies"><p class="status">Loading…</p></div>
+        <!-- Tab 1: visit prep -->
+        <section id="panel-visit" role="tabpanel" aria-labelledby="tab-visit" tabindex="0">
+          <ol class="steps" aria-label="Steps">
+            <li><a href="#step-review"><span class="step-number" aria-hidden="true">1</span><span><strong>Review</strong> your record</span></a></li>
+            <li><a href="#step-notes"><span class="step-number" aria-hidden="true">2</span><span><strong>Add notes</strong> for your doctor</span></a></li>
+            <li><a href="#step-share"><span class="step-number" aria-hidden="true">3</span><span><strong>Share</strong> one QR code</span></a></li>
+          </ol>
 
-          <h3 id="medications-heading">Medications</h3>
-          <div id="sec-medications"><p class="status">Loading…</p></div>
+          <div class="prep-layout">
+            <!-- Step 1 -->
+            <section id="step-review" aria-labelledby="review-heading">
+              <div class="card-head">
+                <span class="step-number" aria-hidden="true">1</span>
+                <h2 id="review-heading">Review your record</h2>
+              </div>
+              <p class="review-intro">This is what your health record already says. <strong>Ticked items will be shared</strong> with your clinic. Current items are ticked for you; change anything you like.</p>
 
-          <h3 id="conditions-heading">Conditions</h3>
-          <div id="sec-conditions"><p class="status">Loading…</p></div>
+              <div class="review-grid">
+                <section class="card" id="card-allergies" aria-labelledby="allergies-heading">
+                  <div class="card-head">
+                    <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>
+                    <h3 id="allergies-heading">Allergies</h3>
+                  </div>
+                  <div id="sec-allergies"><p class="status">Loading…</p></div>
+                </section>
 
-          <h3 id="immunizations-heading">Vaccines</h3>
-          <div id="sec-immunizations"><p class="status">Loading…</p></div>
+                <section class="card" id="card-medications" aria-labelledby="medications-heading">
+                  <div class="card-head">
+                    <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="m8.5 8.5 7 7"/></svg></span>
+                    <h3 id="medications-heading">Medications</h3>
+                  </div>
+                  <div id="sec-medications"><p class="status">Loading…</p></div>
+                </section>
 
-          <h3 id="results-heading">Recent results</h3>
-          <p id="results-status" class="status" role="status">Loading recent results…</p>
-          <div id="results-error" class="error" role="alert" hidden></div>
-          <p id="results-empty" class="empty" hidden>This sandbox patient has no matching observations for height, blood pressure, HDL, or LDL.</p>
-          <table id="results-table" class="results" hidden>
-            <caption>Most recent value for each test. Tick a result to share it.</caption>
-            <thead>
-              <tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Date</th></tr>
-            </thead>
-            <tbody id="results-body"></tbody>
-          </table>
-          <div id="sec-other-results"></div>
-        </section>
+                <section class="card" id="card-conditions" aria-labelledby="conditions-heading">
+                  <div class="card-head">
+                    <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+                    <h3 id="conditions-heading">Conditions</h3>
+                  </div>
+                  <div id="sec-conditions"><p class="status">Loading…</p></div>
+                </section>
 
-        <!-- Step 2 -->
-        <section id="step-notes" class="step" aria-labelledby="notes-heading">
-          <h2 id="notes-heading"><span class="step-number" aria-hidden="true">2</span>Add your notes</h2>
-          <p>Your clinic will see these marked as <strong>patient-reported</strong>, separate from your medical record.</p>
-          <form id="notes-form" autocomplete="off">
-            <div class="field">
-              <label for="note-reason">Reason for this visit</label>
-              <span class="hint" id="note-reason-hint">For example: follow-up for diabetes, new cough, yearly check-up.</span>
-              <input type="text" id="note-reason" name="reason" aria-describedby="note-reason-hint">
+                <section class="card" id="card-immunizations" aria-labelledby="immunizations-heading">
+                  <div class="card-head">
+                    <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4M17 7l3-3M19 9 8.7 19.3a2.4 2.4 0 0 1-3.4 0l-.6-.6a2.4 2.4 0 0 1 0-3.4L15 5M9 11l4 4M5 19l-3 3M14 4l6 6"/></svg></span>
+                    <h3 id="immunizations-heading">Vaccines</h3>
+                  </div>
+                  <div id="sec-immunizations"><p class="status">Loading…</p></div>
+                </section>
+
+                <section class="card wide" id="card-results" aria-labelledby="results-heading">
+                  <div class="card-head">
+                    <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6l-5 9a3 3 0 0 0 2.6 4.5h10.8A3 3 0 0 0 20 17l-5-9V2M8 2h8M7 15h10"/></svg></span>
+                    <h3 id="results-heading">Recent results</h3>
+                  </div>
+                  <p id="results-status" class="status" role="status">Loading recent results…</p>
+                  <div id="results-error" class="error" role="alert" hidden></div>
+                  <p id="results-empty" class="empty" hidden>This sandbox patient has no matching observations for height, blood pressure, HDL, or LDL.</p>
+                  <table id="results-table" class="results" hidden>
+                    <caption>Most recent value for each test. Tick a result to share it.</caption>
+                    <thead>
+                      <tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Date</th></tr>
+                    </thead>
+                    <tbody id="results-body"></tbody>
+                  </table>
+                  <div class="card-foot"><button type="button" class="link-button" data-tab-target="trends">See these over time in Trends</button></div>
+                  <div id="sec-other-results"></div>
+                </section>
+              </div>
+            </section>
+
+            <div class="side">
+              <!-- Step 2 -->
+              <section id="step-notes" class="card" aria-labelledby="notes-heading">
+                <div class="card-head">
+                  <span class="step-number" aria-hidden="true">2</span>
+                  <h2 id="notes-heading">Add your notes</h2>
+                </div>
+                <p class="small">Your clinic will see these marked as <strong>patient-reported</strong>, separate from your medical record.</p>
+                <form id="notes-form" autocomplete="off">
+                  <div class="field">
+                    <label for="note-reason">Reason for this visit</label>
+                    <span class="hint" id="note-reason-hint">For example: follow-up for diabetes, new cough, yearly check-up.</span>
+                    <input type="text" id="note-reason" name="reason" aria-describedby="note-reason-hint">
+                  </div>
+                  <div class="field">
+                    <label for="note-questions">Questions for your doctor</label>
+                    <span class="hint" id="note-questions-hint">One question per line.</span>
+                    <textarea id="note-questions" name="questions" aria-describedby="note-questions-hint"></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="note-changes">Anything new or missing from your record</label>
+                    <span class="hint" id="note-changes-hint">A new medicine, allergy, symptom, or diagnosis from another clinic.</span>
+                    <textarea id="note-changes" name="changes" aria-describedby="note-changes-hint"></textarea>
+                  </div>
+                </form>
+                <div class="save-row">
+                  <span id="save-status" class="status" role="status">Your notes and choices are saved on this device.</span>
+                  <button type="button" class="link-button" id="clear-notes">Clear my notes from this device</button>
+                </div>
+              </section>
+
+              <!-- Step 3 -->
+              <section id="step-share" class="card share-card" aria-labelledby="share-heading">
+                <div class="card-head">
+                  <span class="step-number" aria-hidden="true">3</span>
+                  <h2 id="share-heading">Share with your clinic</h2>
+                </div>
+                <div id="print-area">
+                  <div class="no-print">
+                    <p class="small">Your clinic gets your ticked items and your notes as an International Patient Summary.</p>
+                    <div class="counts-box">
+                      <strong>You are sharing</strong>
+                      <ul class="share-counts" id="share-counts"><li class="status">Loading…</li></ul>
+                    </div>
+                    <div class="button-row stack">
+                      <button type="button" id="share" disabled>Create health link</button>
+                      <button type="button" id="preview-button" class="secondary" aria-expanded="false" aria-controls="preview" disabled>Preview what the clinic sees</button>
+                      <button type="button" id="print-button" class="secondary" disabled>Print visit summary</button>
+                    </div>
+                    <p id="share-status" class="status small" role="status">The buttons turn on once your record has loaded.</p>
+                    <div id="stale-notice" class="notice" hidden>You changed your choices after creating this link. Create a new link so the clinic sees your latest choices.</div>
+                  </div>
+                  <div id="preview" hidden></div>
+                  <div id="share-output" hidden>
+                    <div class="no-print">
+                      <label for="share-link">Health link</label>
+                      <textarea id="share-link" readonly></textarea>
+                      <p class="small"><a id="open-link" href="#" target="_blank" rel="noopener">Open the link as the clinic would</a> (opens the SMART Health Links viewer)</p>
+                    </div>
+                    <p class="print-only"><strong>Scan this code to open this summary.</strong></p>
+                    <div id="qr" role="img" aria-label="QR code for your visit health link"></div>
+                  </div>
+                </div>
+                <p class="muted small no-print">Sandbox data only. The link works for anyone who has it, and it does not expire.</p>
+              </section>
             </div>
-            <div class="field">
-              <label for="note-questions">Questions for your doctor</label>
-              <span class="hint" id="note-questions-hint">One question per line.</span>
-              <textarea id="note-questions" name="questions" aria-describedby="note-questions-hint"></textarea>
-            </div>
-            <div class="field">
-              <label for="note-changes">Anything new or missing from your record</label>
-              <span class="hint" id="note-changes-hint">A new medicine, allergy, symptom, or diagnosis from another clinic.</span>
-              <textarea id="note-changes" name="changes" aria-describedby="note-changes-hint"></textarea>
-            </div>
-          </form>
-          <div class="save-row">
-            <span id="save-status" class="status" role="status">Your notes and choices are saved on this device.</span>
-            <button type="button" class="secondary" id="clear-notes">Clear my notes from this device</button>
           </div>
         </section>
 
-        <!-- Step 3 -->
-        <section id="step-share" class="step" aria-labelledby="share-heading">
-          <h2 id="share-heading"><span class="step-number" aria-hidden="true">3</span>Share with your clinic</h2>
-          <div id="print-area">
-            <div class="no-print">
-              <p>Your clinic gets your ticked items and your notes as an International Patient Summary.</p>
-              <div class="card">
-                <strong>You are sharing:</strong>
-                <ul class="share-counts" id="share-counts"><li class="status">Loading…</li></ul>
-              </div>
-              <div class="button-row">
-                <button type="button" id="preview-button" class="secondary" aria-expanded="false" aria-controls="preview" disabled>Preview what the clinic sees</button>
-                <button type="button" id="share" disabled>Create health link</button>
-                <button type="button" id="print-button" class="secondary" disabled>Print visit summary</button>
-              </div>
-              <p id="share-status" class="status" role="status">The buttons turn on once your record has loaded.</p>
-              <div id="stale-notice" class="notice" hidden>You changed your choices after creating this link. Create a new link so the clinic sees your latest choices.</div>
-            </div>
-            <div id="preview" hidden></div>
-            <div id="share-output" hidden>
-              <div class="no-print">
-                <label for="share-link">Health link</label>
-                <textarea id="share-link" readonly></textarea>
-                <p><a id="open-link" href="#" target="_blank" rel="noopener">Open the link as the clinic would</a> (opens the SMART Health Links viewer)</p>
-              </div>
-              <p class="print-only"><strong>Scan this code to open this summary.</strong></p>
-              <div id="qr" role="img" aria-label="QR code for your visit health link"></div>
-            </div>
+        <!-- Tab 2: trends -->
+        <section id="panel-trends" role="tabpanel" aria-labelledby="tab-trends" tabindex="0" hidden>
+          <p class="trend-intro">Every reading in your record for these tests, oldest to newest. Point to or tap a chart, or focus it and use the arrow keys, to see each reading. These charts show what was recorded; they do not say whether a value is healthy. Ask your doctor what your numbers mean for you.</p>
+          <div id="trends-status" class="status" role="status">Loading your results…</div>
+          <div id="trends-error" class="error" role="alert" hidden></div>
+          <div class="chart-grid" id="chart-grid" hidden>
+            <section class="card chart-card wide" id="chart-bp" aria-labelledby="chart-bp-title"></section>
+            <section class="card chart-card" id="chart-cholesterol" aria-labelledby="chart-cholesterol-title"></section>
+            <section class="card chart-card" id="chart-height" aria-labelledby="chart-height-title"></section>
           </div>
-          <p class="muted">Sandbox data only. The link works for anyone who has it, and it does not expire.</p>
         </section>
       </div>
 
@@ -374,6 +605,8 @@
     var prefs = emptyPrefs();
     var storageKey = null;
     var linkCreated = false;
+    // Every Observation for the four tests, kept for the Trends charts.
+    var trends = { state: "loading", observations: [] };
 
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
@@ -445,7 +678,7 @@
       show("signed-out", false);
       show("record", true);
       show("account-nav", true);
-      document.getElementById("page-title").textContent = known ? "Visit prep for " + name : "Visit prep";
+      document.getElementById("page-title").textContent = "Get ready for your next visit";
       document.title = (known ? name : "Visit prep") + " | Visit prep";
       document.getElementById("patient-name").textContent = name;
       document.getElementById("patient-gender").textContent = patient.gender ? capitalize(patient.gender) : "Not recorded";
@@ -668,7 +901,34 @@
         says.querySelector("input").checked = !!prefs.noAllergies;
         box.appendChild(says);
       }
+      updateTile(name);
       updateShareCounts();
+    }
+
+    // The four "at a glance" tiles at the top. A tile never shows "0":
+    // an empty list says "None listed" (the record lists none, which is not
+    // the same as having none) and a failed request says "Unavailable".
+    function updateTile(name) {
+      var tile = document.getElementById("tile-" + name);
+      if (!tile) return;
+      var section = data[name];
+      var current = section.items.filter(function (item) { return item.current; }).length;
+      tile.className = "tile-value";
+      if (section.state === "loading") {
+        tile.className += " words";
+        tile.textContent = "Loading…";
+      } else if (section.state === "error") {
+        tile.className += " words problem";
+        tile.textContent = "Unavailable";
+      } else if (!section.items.length) {
+        tile.className += " words";
+        tile.textContent = "None listed";
+      } else if (!current) {
+        tile.className += " words";
+        tile.textContent = "None current";
+      } else {
+        tile.textContent = String(current);
+      }
     }
 
     // Builds the list of rows. Each row: a checkbox (ticked = share), the
@@ -767,6 +1027,8 @@
           var list = (observations || []).filter(function (item) {
             return item && item.resourceType === "Observation";
           });
+          trends = { state: "ok", observations: list };
+          renderTrends();
           if (!list.length) {
             data.keyResults = { state: "ok", items: [] };
             show("results-empty", true);
@@ -777,6 +1039,8 @@
         })
         .catch(function (error) {
           data.keyResults = { state: "error", items: [], error: error };
+          trends = { state: "error", observations: [], error: error };
+          renderTrends();
           show("results-status", false);
           var node = document.getElementById("results-error");
           writeError(node, "We could not load your recent results. " + scopeHint(error) +
@@ -1085,16 +1349,26 @@
       SECTION_ORDER.forEach(function (name) {
         var info = sectionItems(name);
         var chosen = info.items.filter(isShared).length;
-        var text = SECTIONS[name].label + ": ";
-        if (info.loading) text += "loading…";
-        else if (info.error && !info.items.length) text += "unavailable";
+        var text;
+        if (info.loading) text = "loading…";
+        else if (info.error && !info.items.length) text = "unavailable";
         else if (!info.items.length) {
-          text += (name === "allergies" && prefs.noAllergies) ? "you said you have none" : "none listed in your record";
-        } else text += chosen + " of " + info.items.length;
-        ul.appendChild(textLi(text));
+          text = (name === "allergies" && prefs.noAllergies) ? "you said you have none" : "none listed in your record";
+        } else text = chosen + " of " + info.items.length;
+        ul.appendChild(countRow(SECTIONS[name].label, text));
       });
       var noteCount = patientNoteLines().length;
-      ul.appendChild(textLi("Your notes: " + (noteCount ? plural(noteCount, "item") : "none yet")));
+      ul.appendChild(countRow("Your notes", noteCount ? plural(noteCount, "item") : "none yet"));
+    }
+    // One line of "You are sharing": the section on the left, the count on the right.
+    // A visually hidden colon keeps it reading as "Allergies: 1 of 1".
+    function countRow(label, value) {
+      var li = document.createElement("li");
+      li.appendChild(textSpan(label));
+      var sep = textSpan(": ", "visually-hidden");
+      li.appendChild(sep);
+      li.appendChild(textSpan(value));
+      return li;
     }
 
     // The items that make up a summary section, plus whether it is still
@@ -1486,6 +1760,504 @@
         height: 240,
         correctLevel: QRCode.CorrectLevel.L
       });
+    }
+
+    // ================================================================
+    // Tabs: "Visit prep" and "Trends"
+    // ================================================================
+
+    // The tab pattern from the ARIA Authoring Practices: one tab in the Tab
+    // order, Left/Right/Home/End move between tabs.
+    var TAB_NAMES = ["visit", "trends"];
+    var currentTab = "visit";
+
+    function selectTab(name, moveFocus) {
+      currentTab = name;
+      TAB_NAMES.forEach(function (other) {
+        var tab = document.getElementById("tab-" + other);
+        var on = other === name;
+        tab.setAttribute("aria-selected", on ? "true" : "false");
+        tab.tabIndex = on ? 0 : -1;
+        document.getElementById("panel-" + other).hidden = !on;
+      });
+      if (moveFocus) document.getElementById("tab-" + name).focus();
+      if (name === "trends") renderTrends();
+    }
+
+    document.querySelector("[role=tablist]").addEventListener("click", function (event) {
+      var tab = event.target.closest("[role=tab]");
+      if (tab) selectTab(tab.id.replace("tab-", ""), false);
+    });
+    document.querySelector("[role=tablist]").addEventListener("keydown", function (event) {
+      var index = TAB_NAMES.indexOf(currentTab);
+      var next = null;
+      if (event.key === "ArrowRight") next = (index + 1) % TAB_NAMES.length;
+      else if (event.key === "ArrowLeft") next = (index - 1 + TAB_NAMES.length) % TAB_NAMES.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = TAB_NAMES.length - 1;
+      if (next === null) return;
+      event.preventDefault();
+      selectTab(TAB_NAMES[next], true);
+    });
+    // Tiles and "See these over time" switch tabs. Tiles are links to a card,
+    // so the tab opens first and the browser then scrolls to the card.
+    document.addEventListener("click", function (event) {
+      var link = event.target.closest("[data-tab-target]");
+      if (!link) return;
+      var name = link.dataset.tabTarget;
+      if (name !== currentTab) selectTab(name, link.tagName === "BUTTON");
+      if (link.tagName === "BUTTON") document.querySelector(".tabs").scrollIntoView({ block: "start" });
+    });
+
+    var resizeTimer = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () { if (currentTab === "trends") renderTrends(); }, 150);
+    });
+
+    // ================================================================
+    // Trends: line charts of every reading
+    // ================================================================
+
+    // Uses the same Observations as the "Recent results" table (one request,
+    // no extra scope): every reading, not just the newest.
+    // Blood pressure comes from panels (85354-9 or 55284-4, read from
+    // component[]) or from separate systolic/diastolic Observations.
+    // LDL combines 13457-7 and 18262-6. One chart never mixes units: readings
+    // in a less common unit are left out and the chart says how many.
+    var SERIES_COLORS = ["#1d7a45", "#7a4fb5"];
+    var SVG_NS = "http://www.w3.org/2000/svg";
+
+    function trendCharts() {
+      var sys = [], dia = [], hdl = [], ldl = [], height = [];
+      trends.observations.forEach(function (o) {
+        var t = timeOf(o);
+        if (!isFinite(t)) return;
+        var raw = rawDate(o);
+        function add(list, quantity) {
+          if (hasNumber(quantity)) list.push({ t: t, raw: raw, v: quantity.value, unit: friendlyUnit(quantity.unit || quantity.code) });
+        }
+        if (hasCode(o.code, CODES.bpPanel) || hasCode(o.code, CODES.bpPanelAlt)) {
+          add(sys, componentQuantity(o, CODES.systolic));
+          add(dia, componentQuantity(o, CODES.diastolic));
+        } else if (hasCode(o.code, CODES.systolic)) add(sys, o.valueQuantity);
+        else if (hasCode(o.code, CODES.diastolic)) add(dia, o.valueQuantity);
+        else if (hasCode(o.code, CODES.hdl)) add(hdl, o.valueQuantity);
+        else if (hasCode(o.code, CODES.ldl) || hasCode(o.code, CODES.ldlAlt)) add(ldl, o.valueQuantity);
+        else if (hasCode(o.code, CODES.height)) add(height, o.valueQuantity);
+      });
+      return [
+        { id: "bp", title: "Blood pressure", wide: true, series: [{ name: "Systolic", points: sys }, { name: "Diastolic", points: dia }] },
+        { id: "cholesterol", title: "Cholesterol", series: [{ name: "LDL", points: ldl }, { name: "HDL", points: hdl }] },
+        { id: "height", title: "Height", series: [{ name: "Height", points: height }] }
+      ].map(cleanChart);
+    }
+
+    // Sorts readings oldest first, drops exact duplicates, and keeps one unit.
+    function cleanChart(chart) {
+      var counts = {};
+      chart.series.forEach(function (s) { s.points.forEach(function (p) { counts[p.unit] = (counts[p.unit] || 0) + 1; }); });
+      var unit = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0] || "";
+      chart.unit = unit;
+      chart.dropped = 0;
+      chart.series.forEach(function (s) {
+        var seen = {};
+        s.points = s.points.filter(function (p) {
+          if (p.unit !== unit) { chart.dropped++; return false; }
+          var key = p.t + "|" + p.v;
+          if (seen[key]) return false;
+          seen[key] = true;
+          return true;
+        }).sort(function (a, b) { return a.t - b.t; });
+      });
+      chart.series.forEach(function (s, i) { s.color = SERIES_COLORS[i]; });
+      return chart;
+    }
+
+    function renderTrends() {
+      var status = document.getElementById("trends-status");
+      var errorBox = document.getElementById("trends-error");
+      var grid = document.getElementById("chart-grid");
+      status.hidden = trends.state !== "loading";
+      errorBox.hidden = trends.state !== "error";
+      grid.hidden = trends.state !== "ok";
+      if (trends.state === "error") {
+        writeError(errorBox, "We could not load your results, so there is nothing to chart. " +
+          scopeHint(trends.error) + "This does not mean you have no results.", trends.error);
+        return;
+      }
+      if (trends.state !== "ok" || currentTab !== "trends") return;
+      trendCharts().forEach(function (chart) {
+        drawChartCard(document.getElementById("chart-" + chart.id), chart);
+      });
+    }
+
+    function drawChartCard(card, chart) {
+      card.textContent = "";
+      var head = document.createElement("div");
+      head.className = "card-head";
+      head.innerHTML = '<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></svg></span>';
+      var h = document.createElement("h3");
+      h.id = "chart-" + chart.id + "-title";
+      h.textContent = chart.title + (chart.unit ? " (" + chart.unit + ")" : "");
+      head.appendChild(h);
+      card.appendChild(head);
+
+      var all = allTimes(chart);
+      if (!all.length) {
+        card.appendChild(textP("No " + chart.title.toLowerCase() + " readings are listed in your record.", "empty"));
+        return;
+      }
+
+      // Latest reading, written out in words.
+      var latestBox = document.createElement("p");
+      latestBox.className = "latest";
+      var eyebrow = document.createElement("span");
+      eyebrow.className = "eyebrow";
+      eyebrow.textContent = "Latest";
+      latestBox.appendChild(eyebrow);
+      var newestT = all[all.length - 1];
+      var value = document.createElement("span");
+      value.className = "value";
+      value.textContent = latestText(chart);
+      latestBox.appendChild(value);
+      latestBox.appendChild(textSpan(formatDate(pointAt(chart, newestT).raw), "muted"));
+      card.appendChild(latestBox);
+
+      if (chart.series.length > 1) {
+        var legend = document.createElement("ul");
+        legend.className = "legend";
+        legend.setAttribute("aria-label", "Legend");
+        chart.series.forEach(function (s) {
+          var li = document.createElement("li");
+          var sw = document.createElement("span");
+          sw.className = "swatch";
+          sw.style.color = s.color;
+          sw.style.borderTopColor = s.color;
+          li.appendChild(sw);
+          li.appendChild(document.createTextNode(s.name));
+          legend.appendChild(li);
+        });
+        card.appendChild(legend);
+      }
+
+      var first = formatDate(pointAt(chart, all[0]).raw);
+      var last = formatDate(pointAt(chart, newestT).raw);
+      var wrap = document.createElement("div");
+      wrap.className = "chart-wrap";
+      wrap.tabIndex = 0;
+      wrap.setAttribute("role", "group");
+      wrap.setAttribute("aria-label", chart.title + " chart: " + plural(all.length, "reading") +
+        (all.length > 1 ? " from " + first + " to " + last : " on " + first) +
+        ". Use the left and right arrow keys to read each one.");
+      card.appendChild(wrap);
+      var live = document.createElement("div");
+      live.className = "visually-hidden";
+      live.setAttribute("aria-live", "polite");
+      card.appendChild(live);
+      drawChart(wrap, live, chart, all);
+
+      var notes = [];
+      if (all.length === 1) notes.push("Only one reading so far, so there is no trend to show yet.");
+      else notes.push(plural(all.length, "reading") + " from " + first + " to " + last + ".");
+      if (chart.dropped) notes.push(plural(chart.dropped, "reading") + " recorded in other units are not shown.");
+      card.appendChild(textP(notes.join(" "), "chart-note"));
+
+      // Table view of the same numbers.
+      var tableId = "chart-" + chart.id + "-table";
+      var toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "secondary table-toggle";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-controls", tableId);
+      toggle.textContent = "Show as table";
+      var scroll = document.createElement("div");
+      scroll.className = "table-scroll";
+      scroll.id = tableId;
+      scroll.hidden = true;
+      scroll.appendChild(trendTable(chart, all));
+      toggle.addEventListener("click", function () {
+        var open = scroll.hidden;
+        scroll.hidden = !open;
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        toggle.textContent = open ? "Hide table" : "Show as table";
+      });
+      card.appendChild(toggle);
+      card.appendChild(scroll);
+    }
+
+    function allTimes(chart) {
+      var times = {};
+      chart.series.forEach(function (s) { s.points.forEach(function (p) { times[p.t] = true; }); });
+      return Object.keys(times).map(Number).sort(function (a, b) { return a - b; });
+    }
+    function pointAt(chart, t) {
+      for (var i = 0; i < chart.series.length; i++) {
+        var match = valueAt(chart.series[i], t);
+        if (match) return match;
+      }
+      return null;
+    }
+    function valueAt(series, t) {
+      return series.points.filter(function (p) { return p.t === t; })[0] || null;
+    }
+    // "122.9/84.2 mmHg" for blood pressure, "LDL 88.7 · HDL 70.4 mg/dL", "167.8 cm".
+    function latestText(chart) {
+      var unit = chart.unit ? " " + chart.unit : "";
+      var lasts = chart.series.map(function (s) { return s.points[s.points.length - 1]; });
+      if (chart.id === "bp" && lasts[0] && lasts[1] && lasts[0].t === lasts[1].t) {
+        return trimNumber(lasts[0].v) + "/" + trimNumber(lasts[1].v) + unit;
+      }
+      if (chart.series.length === 1) return trimNumber(lasts[0].v) + unit;
+      return chart.series.map(function (s, i) {
+        return lasts[i] ? s.name + " " + trimNumber(lasts[i].v) : null;
+      }).filter(Boolean).join(" · ") + unit;
+    }
+
+    function trendTable(chart, all) {
+      var table = document.createElement("table");
+      table.className = "trend-table";
+      var caption = document.createElement("caption");
+      caption.className = "visually-hidden";
+      caption.textContent = chart.title + " readings, newest first";
+      table.appendChild(caption);
+      var thead = document.createElement("thead");
+      var hr = document.createElement("tr");
+      ["Date"].concat(chart.series.map(function (s) { return s.name + (chart.unit ? " (" + chart.unit + ")" : ""); }))
+        .forEach(function (text) {
+          var th = document.createElement("th");
+          th.scope = "col";
+          th.textContent = text;
+          hr.appendChild(th);
+        });
+      thead.appendChild(hr);
+      table.appendChild(thead);
+      var tbody = document.createElement("tbody");
+      all.slice().reverse().forEach(function (t) {
+        var tr = document.createElement("tr");
+        var th = document.createElement("th");
+        th.scope = "row";
+        th.textContent = formatDate(pointAt(chart, t).raw);
+        tr.appendChild(th);
+        chart.series.forEach(function (s) {
+          var p = valueAt(s, t);
+          var td = document.createElement("td");
+          td.textContent = p ? trimNumber(p.v) : "—";
+          if (!p) td.setAttribute("aria-label", "No reading");
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      return table;
+    }
+
+    // Draws the SVG: hairline grid, one y-axis, a time x-axis, 2px lines,
+    // dots with a white ring, names at the line ends, and a crosshair with a
+    // tooltip that lists every series at the date under the pointer (or the
+    // date picked with the arrow keys).
+    function drawChart(wrap, live, chart, all) {
+      var width = Math.max(wrap.clientWidth || 0, 280);
+      var height = width < 520 ? 220 : 260;
+      var endLabels = chart.series.length > 1 && width >= 420;
+      var m = { left: 46, right: endLabels ? 96 : 16, top: 14, bottom: 30 };
+      var plotW = width - m.left - m.right;
+      var plotH = height - m.top - m.bottom;
+
+      var xMin = all[0], xMax = all[all.length - 1];
+      var day = 86400000;
+      if (xMax - xMin < day) { xMin -= 180 * day; xMax += 180 * day; }
+      else { var padX = (xMax - xMin) * 0.03; xMin -= padX; xMax += padX; }
+      var values = [];
+      chart.series.forEach(function (s) { s.points.forEach(function (p) { values.push(p.v); }); });
+      var lo = Math.min.apply(null, values), hi = Math.max.apply(null, values);
+      if (hi === lo) { var pad = Math.abs(lo) * 0.1 || 1; lo -= pad; hi += pad; }
+      var y = niceTicks(lo, hi, plotH < 180 ? 4 : 5);
+
+      function sx(t) { return m.left + (t - xMin) / (xMax - xMin) * plotW; }
+      function sy(v) { return m.top + (1 - (v - y.min) / (y.max - y.min)) * plotH; }
+
+      var svg = svgEl("svg", { viewBox: "0 0 " + width + " " + height, width: width, height: height, "aria-hidden": "true", focusable: "false" });
+      svg.style.font = "12px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+      // Grid and y-axis labels.
+      for (var v = y.min; v <= y.max + y.step / 2; v += y.step) {
+        var gy = sy(v);
+        svg.appendChild(svgEl("line", { x1: m.left, x2: width - m.right, y1: gy, y2: gy, stroke: "#e3ebe5", "stroke-width": 1 }));
+        svg.appendChild(svgText(trimNumber(v), m.left - 8, gy + 4, { "text-anchor": "end", fill: "#4f5d53" }));
+      }
+      svg.appendChild(svgEl("line", { x1: m.left, x2: width - m.right, y1: m.top + plotH, y2: m.top + plotH, stroke: "#9fb5a6", "stroke-width": 1 }));
+
+      // X-axis ticks.
+      timeTicks(xMin, xMax, Math.max(2, Math.floor(plotW / 60))).forEach(function (tick) {
+        var tx = sx(tick.t);
+        svg.appendChild(svgEl("line", { x1: tx, x2: tx, y1: m.top + plotH, y2: m.top + plotH + 4, stroke: "#9fb5a6" }));
+        svg.appendChild(svgText(tick.label, tx, m.top + plotH + 18, { "text-anchor": "middle", fill: "#4f5d53" }));
+      });
+
+      // Lines and dots.
+      chart.series.forEach(function (s) {
+        if (!s.points.length) return;
+        var d = s.points.map(function (p, i) { return (i ? "L" : "M") + sx(p.t).toFixed(1) + " " + sy(p.v).toFixed(1); }).join(" ");
+        svg.appendChild(svgEl("path", { d: d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+        var dots = s.points.length <= 60 ? s.points : [s.points[s.points.length - 1]];
+        dots.forEach(function (p) {
+          svg.appendChild(svgEl("circle", { cx: sx(p.t), cy: sy(p.v), r: 4, fill: s.color, stroke: "#fff", "stroke-width": 2 }));
+        });
+      });
+
+      // Names at the line ends, nudged apart so they never overlap.
+      if (endLabels) {
+        var labels = chart.series.filter(function (s) { return s.points.length; }).map(function (s) {
+          var p = s.points[s.points.length - 1];
+          return { text: s.name + " " + trimNumber(p.v), x: sx(p.t) + 9, y: sy(p.v) + 4 };
+        }).sort(function (a, b) { return a.y - b.y; });
+        for (var i = 1; i < labels.length; i++) {
+          if (labels[i].y - labels[i - 1].y < 15) labels[i].y = labels[i - 1].y + 15;
+        }
+        labels.forEach(function (l) { svg.appendChild(svgText(l.text, l.x, l.y, { fill: "#1b2a1e", "font-weight": 600 })); });
+      }
+
+      // Crosshair, highlighted dots and the hit area.
+      var cross = svgEl("line", { y1: m.top, y2: m.top + plotH, stroke: "#4f5d53", "stroke-width": 1, "stroke-dasharray": "3 3", visibility: "hidden" });
+      svg.appendChild(cross);
+      var marks = chart.series.map(function (s) {
+        var c = svgEl("circle", { r: 6, fill: s.color, stroke: "#fff", "stroke-width": 2, visibility: "hidden" });
+        svg.appendChild(c);
+        return c;
+      });
+      var hit = svgEl("rect", { x: m.left, y: m.top, width: plotW, height: plotH, fill: "transparent" });
+      svg.appendChild(hit);
+
+      wrap.textContent = "";
+      wrap.appendChild(svg);
+      var tip = document.createElement("div");
+      tip.className = "chart-tip";
+      tip.hidden = true;
+      wrap.appendChild(tip);
+
+      var index = all.length - 1;
+      function showAt(i, announce) {
+        index = i;
+        var t = all[i];
+        var x = sx(t);
+        cross.setAttribute("x1", x);
+        cross.setAttribute("x2", x);
+        cross.setAttribute("visibility", "visible");
+        tip.textContent = "";
+        var title = document.createElement("strong");
+        title.textContent = formatDate(pointAt(chart, t).raw);
+        tip.appendChild(title);
+        var spoken = [title.textContent];
+        chart.series.forEach(function (s, k) {
+          var p = valueAt(s, t);
+          if (p) {
+            marks[k].setAttribute("cx", x);
+            marks[k].setAttribute("cy", sy(p.v));
+          }
+          marks[k].setAttribute("visibility", p ? "visible" : "hidden");
+          var row = document.createElement("div");
+          row.className = "row";
+          var key = document.createElement("span");
+          key.className = "key";
+          var dot = document.createElement("span");
+          dot.className = "dot";
+          dot.style.background = s.color;
+          key.appendChild(dot);
+          key.appendChild(document.createTextNode(s.name));
+          var val = document.createElement("b");
+          val.textContent = p ? trimNumber(p.v) + (chart.unit ? " " + chart.unit : "") : "No reading";
+          row.appendChild(key);
+          row.appendChild(val);
+          tip.appendChild(row);
+          spoken.push(s.name + " " + val.textContent);
+        });
+        tip.hidden = false;
+        var box = tip.getBoundingClientRect();
+        var left = x + 14;
+        if (left + box.width > width) left = x - 14 - box.width;
+        tip.style.left = Math.max(0, left) + "px";
+        tip.style.top = m.top + "px";
+        if (announce) live.textContent = spoken.join(", ");
+      }
+      function hide() {
+        cross.setAttribute("visibility", "hidden");
+        marks.forEach(function (c) { c.setAttribute("visibility", "hidden"); });
+        tip.hidden = true;
+      }
+      function nearest(clientX) {
+        var rect = svg.getBoundingClientRect();
+        var t = xMin + ((clientX - rect.left) * (width / rect.width) - m.left) / plotW * (xMax - xMin);
+        var best = 0;
+        for (var k = 1; k < all.length; k++) if (Math.abs(all[k] - t) < Math.abs(all[best] - t)) best = k;
+        return best;
+      }
+      hit.addEventListener("pointermove", function (event) { showAt(nearest(event.clientX), false); });
+      hit.addEventListener("pointerdown", function (event) { showAt(nearest(event.clientX), false); });
+      hit.addEventListener("pointerleave", function () { if (document.activeElement !== wrap) hide(); });
+      wrap.addEventListener("focus", function () { showAt(index, true); });
+      wrap.addEventListener("blur", hide);
+      wrap.addEventListener("keydown", function (event) {
+        var next = null;
+        if (event.key === "ArrowRight") next = Math.min(index + 1, all.length - 1);
+        else if (event.key === "ArrowLeft") next = Math.max(index - 1, 0);
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = all.length - 1;
+        else if (event.key === "Escape") { hide(); return; }
+        if (next === null) return;
+        event.preventDefault();
+        showAt(next, true);
+      });
+    }
+
+    // Round axis numbers: steps of 1, 2, 2.5 or 5 times a power of ten.
+    function niceTicks(lo, hi, count) {
+      var raw = (hi - lo) / count;
+      var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      var norm = raw / mag;
+      var step = (norm < 1.5 ? 1 : norm < 2.25 ? 2 : norm < 3.5 ? 2.5 : norm < 7.5 ? 5 : 10) * mag;
+      return { min: Math.floor(lo / step) * step, max: Math.ceil(hi / step) * step, step: step };
+    }
+
+    // Year ticks for long spans, month ticks for short ones.
+    function timeTicks(min, max, maxTicks) {
+      var ticks = [];
+      var a = new Date(min), b = new Date(max);
+      var years = (max - min) / (365.25 * 86400000);
+      if (years >= 2) {
+        var step = [1, 2, 5, 10, 20, 50].filter(function (s) { return years / s <= maxTicks; })[0] || 100;
+        for (var yr = Math.ceil(a.getFullYear() / step) * step; yr <= b.getFullYear(); yr += step) {
+          var t = new Date(yr, 0, 1).getTime();
+          if (t >= min && t <= max) ticks.push({ t: t, label: String(yr) });
+        }
+      } else {
+        var months = years * 12;
+        var mStep = [1, 2, 3, 6, 12].filter(function (s) { return months / s <= maxTicks; })[0] || 12;
+        var d = new Date(a.getFullYear(), a.getMonth() + 1, 1);
+        for (; d.getTime() <= max; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+          if (d.getMonth() % mStep === 0) {
+            ticks.push({ t: d.getTime(), label: d.toLocaleDateString(undefined, { month: "short", year: "numeric" }) });
+          }
+        }
+      }
+      return ticks;
+    }
+
+    function svgEl(tag, attrs) {
+      var node = document.createElementNS(SVG_NS, tag);
+      Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+      return node;
+    }
+    function svgText(text, x, y, attrs) {
+      var node = svgEl("text", Object.assign({ x: x, y: y }, attrs || {}));
+      node.textContent = text;
+      return node;
+    }
+    function textSpan(text, className) {
+      var span = document.createElement("span");
+      if (className) span.className = className;
+      span.textContent = text;
+      return span;
     }
 
     // ================================================================
