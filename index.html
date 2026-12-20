@@ -165,14 +165,19 @@
 
   <script>
     // LOINC codes for the "Recent results" table.
+    // The two "Alt" codes are fallbacks: most SMART sandbox (Synthea) patients
+    // record blood pressure as 55284-4 and LDL as 18262-6. They are used only
+    // when the preferred code has no result.
     var LOINC = "http://loinc.org";
     var CODES = {
       height: "8302-2",
       bpPanel: "85354-9",
       systolic: "8480-6",
       diastolic: "8462-4",
+      bpPanelAlt: "55284-4",
       hdl: "2085-9",
-      ldl: "13457-7"
+      ldl: "13457-7",
+      ldlAlt: "18262-6"
     };
 
     var params = new URLSearchParams(location.search);
@@ -249,7 +254,7 @@
 
     // ---------- Recent results ----------
 
-    // Requests: GET Observation?patient=<signed-in patient id>&code=<the six LOINC codes>.
+    // Requests: GET Observation?patient=<signed-in patient id>&code=<the eight LOINC codes above>.
     // The patient id comes from the authorized client, never a hardcoded id.
     // fhir-client follows every "next" page and returns a flat list of Observations.
     // The student should see the results table, the empty-state message,
@@ -287,10 +292,11 @@
     // Turns the Observations into the four rows the student sees:
     // Height, Blood pressure, HDL, LDL. Each row uses only the most recent
     // Observation for its code. A row with no usable value says "Not recorded".
+    // LDL uses 13457-7 first, then 18262-6 if the patient has no 13457-7 result.
     function buildRows(observations) {
       var height = latest(observations, CODES.height);
       var hdl = latest(observations, CODES.hdl);
-      var ldl = latest(observations, CODES.ldl);
+      var ldl = latest(observations, CODES.ldl) || latest(observations, CODES.ldlAlt);
       var bp = bloodPressureRow(observations);
       return {
         rows: [quantityRow("Height", height), bp.row, quantityRow("HDL", hdl), quantityRow("LDL", ldl)],
@@ -313,9 +319,13 @@
     // First choice: the newest panel 85354-9, reading systolic 8480-6 and
     // diastolic 8462-4 from Observation.component[].valueQuantity.
     // Fallback: separate systolic and diastolic Observations with those codes.
+    // Last fallback: the newest 55284-4 panel, read the same way from component[].
     // The student should see e.g. "118/74 mmHg", or "Not recorded".
     function bloodPressureRow(observations) {
       var panel = latest(observations, CODES.bpPanel);
+      if (!panel && !latest(observations, CODES.systolic) && !latest(observations, CODES.diastolic)) {
+        panel = latest(observations, CODES.bpPanelAlt);
+      }
       var systolic, diastolic, date, used;
       if (panel) {
         systolic = componentQuantity(panel, CODES.systolic);

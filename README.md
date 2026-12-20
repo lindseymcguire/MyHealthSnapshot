@@ -32,4 +32,4 @@ These URLs assume a project site with the default domain. A repository named `<o
 
 ## Recent results
 
-`index.html` searches `Observation?patient=<id>&code=...` for LOINC `8302-2` (height), `85354-9` (blood pressure panel, reading `8480-6` systolic and `8462-4` diastolic from `component`, or separate observations with those codes), `2085-9` (HDL), and `13457-7` (LDL). It shows the most recent value for each, or "Not recorded". Those four results are also added to the summary's Results section. Sign out and sign in again after any scope change.
+`index.html` searches `Observation?patient=<id>&code=...` for LOINC `8302-2` (height), `85354-9` (blood pressure panel, reading `8480-6` systolic and `8462-4` diastolic from `component`, or separate observations with those codes), `2085-9` (HDL), and `13457-7` (LDL). Most sandbox patients record blood pressure as `55284-4` and LDL as `18262-6`, so those are requested too and used only when the preferred code has no result. It shows the most recent value for each, or "Not recorded". Those four results are also added to the summary's Results section. Sign out and sign in again after any scope change.
