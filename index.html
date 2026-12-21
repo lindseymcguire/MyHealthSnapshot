@@ -152,15 +152,28 @@
     ol.steps a:hover { border-color: var(--accent); }
     ol.steps strong { color: var(--forest); }
 
-    .prep-layout { display: grid; gap: 1.25rem; grid-template-columns: 1fr; align-items: start; }
-    @media (min-width: 64rem) { .prep-layout { grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr); } }
-    .side { display: grid; gap: 1.25rem; }
+    /* Steps run top to bottom: 1 (review) full width, then 2 (notes) and 3 (share) side by side. */
+    .prep-layout { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+    .side { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+    @media (min-width: 46rem) { .side { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    #step-review, #step-notes, #step-share { scroll-margin-top: 1rem; }
+    #step-review:focus, #step-notes:focus, #step-share:focus { outline: none; }
 
     .review-intro { margin: 0.25rem 0 1rem; }
     .review-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; align-items: start; }
     @media (min-width: 46rem) { .review-grid { grid-template-columns: 1fr 1fr; } }
     .review-grid .wide { grid-column: 1 / -1; }
     .review-grid .card { scroll-margin-top: 1rem; }
+    /* Desktop: the four record cards in one row. Vital signs (45%) and Lab results (55%)
+       sit side by side only once the tables fit; below that they stay full width. */
+    @media (min-width: 72rem) {
+      .review-grid { grid-template-columns: repeat(20, minmax(0, 1fr)); }
+      .review-grid > .card:not(.wide) { grid-column: span 5; }
+    }
+    @media (min-width: 80rem) {
+      .review-grid > #card-vitals { grid-column: span 9; }
+      .review-grid > #card-labs { grid-column: span 11; }
+    }
 
     /* Record lists with share checkboxes. */
     ul.record { list-style: none; margin: 0; padding: 0; }
@@ -201,7 +214,10 @@
       table.results th, table.results td { padding: 0.5rem 0.3rem; }
       table.results td, table.results thead th { white-space: normal; }
       table.results thead th:first-child { width: auto; }
-      table.results .value { white-space: nowrap; }
+      /* A unit may wrap under its number, and long test names may hyphenate,
+         so long names like "aminotransferase" fit without sideways scrolling. */
+      table.results .readings-choice { margin-left: 0; }
+      table.results tbody th { hyphens: auto; }
     }
     .not-recorded { font-style: italic; color: var(--muted); font-weight: normal; }
     .lab-controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; margin: 0.25rem 0 0.5rem; }
@@ -299,7 +315,7 @@
     .readings-choice { margin: 0.35rem 0 0 1.7rem; }
     .readings-choice label { font-weight: 500; font-size: 0.85rem; color: var(--muted); }
     .chart-share select, .readings-choice select {
-      font: inherit; font-size: 0.9rem; min-height: 2.25rem; padding: 0.2rem 0.5rem;
+      max-width: 100%; font: inherit; font-size: 0.9rem; min-height: 2.25rem; padding: 0.2rem 0.5rem;
       border: 1px solid #8a9a8f; border-radius: 8px; background: #fff; color: var(--text);
     }
     .remove-chart { margin-left: auto; font-size: 0.9rem; min-height: 1.5rem; }
@@ -2017,6 +2033,18 @@
       event.preventDefault();
       selectTab(TAB_NAMES[next], true);
     });
+    // The 1-2-3 step pills scroll smoothly to their section and move focus there.
+    document.querySelector("ol.steps").addEventListener("click", function (event) {
+      var link = event.target.closest("a[href^='#']");
+      var target = link && document.querySelector(link.getAttribute("href"));
+      if (!target) return;
+      event.preventDefault();
+      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    });
+
     // Tiles and "See these over time" switch tabs. Tiles are links to a card,
     // so the tab opens first and the browser then scrolls to the card.
     document.addEventListener("click", function (event) {
