@@ -19,14 +19,21 @@ Static HTML and JavaScript on GitHub Pages, connected to the SMART Health IT R4 
 2. Choose any patient, leave the password as it is (any value works), and click **Login**.
 3. On **Authorize App Launch**, click **Approve**.
 4. You return to the app. A successful launch shows:
-   - A dashboard headed **Get ready for your next visit**, with patient name and demographics, their last visit date, and tiles counting their Allergies, Current medications, Current conditions, and Vaccines.
-   - A banner saying the app only reads the record and never changes it.
-   - On the **Visit Prep** tab are cards to view and select what to share
-   - Auto selects current results for **Medications** and **Conditions**
-   - **Vital signs**: auto selects the latest of each
-   - **Lab results**: auto selects newest first, with a search box, date filter, and varying selection options.
-   - **Add your notes** and **Share with your clinic** in the right-hand column, with the buttons turned on once everything has loaded.
-   - A **Trends** tab that starts with no charts: a search box over their chartable tests, and **Quick picks** (their tests with the most readings).
+   - A dashboard titled **Get ready for your next visit**, with patient name and demographics, their last visit date, and tiles counting their Allergies, Current medications, Current conditions, and Vaccines.
+   - Two tabs: **Visit Prep** and **Trends**
+      - Under **Visit Prep**: 
+         - A banner saying the app only reads the record and never changes it.
+         - Three navigation bubbles for the three steps
+              1. **Review** your record
+                 - Cards for each category, where you select what to share in the QR code
+              2. **Add notes** for your doctor
+                 - Patient can state reason for visit, questions, and notes. All have the option to share with clinic
+              3. **Share** one QR code
+                 - At the bottom right, with the buttons turned on once everything has loaded. Generates with the selected data above
+      - Under the **Trends** tab:
+         - Starts with no charts: a search box over their chartable tests, and **Quick picks** (their tests with the most readings).
+         - Generates a visualization of the selected test for their information and exploration
+         - Can be elected to share with the clinic in this screen
 5. To try the workflow:
    1. Untick an item, answer "Still taking this?", and type a reason for the visit.
    2. Reload the page. Your notes and choices come back.
@@ -41,7 +48,7 @@ Static HTML and JavaScript on GitHub Pages, connected to the SMART Health IT R4 
 
 ## What the app does and who it's for
 
-**For:** a patient getting ready for an appointment.
+**For:** a patient getting ready for an appointment, or who wants to see a snapshot of their records.
 
 **Problem:** clinics ask for the same allergies, medications, conditions and vaccines on a paper form, filled in from memory and retyped by staff, even though the information is already in the patient's record.
 
@@ -121,6 +128,42 @@ The app uses [fhir-client.js 3.0.1](https://docs.smarthealthit.org/client-js/).
 3. **`FHIR.oauth2.ready()`** in `index.html` checks `state` and exchanges the code (plus the PKCE verifier) at the token endpoint.
 4. The token response contains the access token, the granted scopes and the patient id.
 5. `ready()` returns a client that adds `Authorization: Bearer <token>` to every FHIR request.
+
+## OAuth 2.0 Authorization Flow
+
+MyHealthSnapshot uses the SMART on FHIR JavaScript SDK to securely access patient health records through OAuth 2.0.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor P as Patient
+    participant A as MyHealthSnapshot
+    participant S as Authorization Server
+    participant F as FHIR API
+
+    P->>A: Open launch.html
+    A->>S: Redirect with client ID, scopes and redirect URI
+    S->>P: Display login page
+    P->>S: Enter username and password
+    S->>P: Request permission to access records
+    P->>S: Approve access
+    S-->>A: Redirect to index.html with authorization code
+    A->>S: Exchange authorization code for access token
+    S-->>A: Return access token and patient ID
+    A->>F: Request medical records with access token
+    F-->>A: Return medical records as JSON
+    A-->>P: Display dashboard
+```
+
+### Key Components
+
+- **OAuth 2.0** — Authorizes access to patient records without exposing patient credentials.
+- **SMART on FHIR SDK** — Handles authorization, token exchange, and API requests.
+- **FHIR API** — Provides standardized access to healthcare data.
+- **Redirect URI** — Specifies where the patient returns after authorization.
+- **Access Token** — A temporary credential used to retrieve authorized medical records.
+
+The application requests read-only access and never receives the patient's username or password.
 
 ## How information is shown
 
