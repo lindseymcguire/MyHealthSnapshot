@@ -2566,9 +2566,11 @@
       var minSpan = Math.max(Math.abs(lo), Math.abs(hi)) * 0.1;
       if (hi - lo < minSpan) { var mid = (hi + lo) / 2; lo = mid - minSpan / 2; hi = mid + minSpan / 2; }
       var y = niceTicks(lo, hi, plotH < 180 ? 4 : 5);
+      // When the y-axis does not start at 0, leave room below the lowest value for a break mark.
+      var gap = (y.min > 0 || y.max < 0) ? 18 : 0;
 
       function sx(t) { return m.left + (t - xMin) / (xMax - xMin) * plotW; }
-      function sy(v) { return m.top + (1 - (v - y.min) / (y.max - y.min)) * plotH; }
+      function sy(v) { return m.top + (1 - (v - y.min) / (y.max - y.min)) * (plotH - gap); }
 
       var svg = svgEl("svg", { viewBox: "0 0 " + width + " " + height, width: width, height: height, "aria-hidden": "true", focusable: "false" });
       svg.style.font = "12px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -2589,6 +2591,15 @@
         svg.appendChild(svgText(axisNumber(v, y.step), m.left - 8, gy + 4, { "text-anchor": "end", fill: "#4f5d53" }));
       }
       svg.appendChild(svgEl("line", { x1: m.left, x2: width - m.right, y1: m.top + plotH, y2: m.top + plotH, stroke: "#9fb5a6", "stroke-width": 1 }));
+      // Y-axis break: two slashes below the lowest value, standing in for the range down to 0.
+      if (gap) {
+        var by = m.top + plotH;
+        svg.appendChild(svgEl("line", { x1: m.left, x2: m.left, y1: m.top, y2: by - 13, stroke: "#9fb5a6", "stroke-width": 1 }));
+        svg.appendChild(svgEl("line", { x1: m.left, x2: m.left, y1: by - 5, y2: by, stroke: "#9fb5a6", "stroke-width": 1 }));
+        [-12, -6].forEach(function (dy) {
+          svg.appendChild(svgEl("line", { x1: m.left - 5, y1: by + dy + 2, x2: m.left + 5, y2: by + dy - 2, stroke: "#4f5d53", "stroke-width": 1.5 }));
+        });
+      }
 
       // X-axis ticks.
       timeTicks(xMin, xMax, Math.max(2, Math.floor(plotW / 60))).forEach(function (tick) {
