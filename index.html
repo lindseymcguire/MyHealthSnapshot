@@ -2561,6 +2561,10 @@
       chart.series.forEach(function (s) { s.points.forEach(function (p) { values.push(p.v); }); });
       var lo = Math.min.apply(null, values), hi = Math.max.apply(null, values);
       if (hi === lo) { var pad = Math.abs(lo) * 0.1 || 1; lo -= pad; hi += pad; }
+      // A change smaller than 10% of the value gets at least that much room,
+      // so 0.0541 to 0.0533 reads as nearly flat, not as a steep drop.
+      var minSpan = Math.max(Math.abs(lo), Math.abs(hi)) * 0.1;
+      if (hi - lo < minSpan) { var mid = (hi + lo) / 2; lo = mid - minSpan / 2; hi = mid + minSpan / 2; }
       var y = niceTicks(lo, hi, plotH < 180 ? 4 : 5);
 
       function sx(t) { return m.left + (t - xMin) / (xMax - xMin) * plotW; }
@@ -2582,7 +2586,7 @@
       for (var v = y.min; v <= y.max + y.step / 2; v += y.step) {
         var gy = sy(v);
         svg.appendChild(svgEl("line", { x1: m.left, x2: width - m.right, y1: gy, y2: gy, stroke: "#e3ebe5", "stroke-width": 1 }));
-        svg.appendChild(svgText(trimNumber(v), m.left - 8, gy + 4, { "text-anchor": "end", fill: "#4f5d53" }));
+        svg.appendChild(svgText(axisNumber(v, y.step), m.left - 8, gy + 4, { "text-anchor": "end", fill: "#4f5d53" }));
       }
       svg.appendChild(svgEl("line", { x1: m.left, x2: width - m.right, y1: m.top + plotH, y2: m.top + plotH, stroke: "#9fb5a6", "stroke-width": 1 }));
 
@@ -2840,9 +2844,19 @@
       return trimNumber(quantity.value) + (unit ? " " + unit : "");
     }
 
-    // Rounds long decimals so 172.29999 reads as 172.3.
+    // Rounds long decimals so 172.29999 reads as 172.3. Values below 1 keep two
+    // significant figures, so 0.0533 reads as 0.053, not "0.1" or "0".
     function trimNumber(value) {
+      if (value !== 0 && Math.abs(value) < 1) return String(Number(value.toPrecision(2)));
       return String(Math.round(value * 10) / 10);
+    }
+
+    // Axis labels show as many decimals as the tick step needs, so ticks never
+    // repeat a label (0.052, 0.053, 0.054 rather than 0.1, 0.1, 0.1).
+    function axisNumber(value, step) {
+      var decimals = 0;
+      while (decimals < 10 && Math.abs(Math.round(step * Math.pow(10, decimals)) - step * Math.pow(10, decimals)) > 1e-6) decimals++;
+      return String(Number(value.toFixed(decimals)));
     }
 
     // UCUM codes are written for computers. Show the common patient-facing spelling.
